@@ -8405,6 +8405,97 @@
           "type": "end"
         }
       ]
+    },
+    {
+      "index": 210,
+      "name": "BLACK ECLIPSE",
+      "bpm": 178.05,
+      "durationSeconds": 108.509,
+      "beatSeconds": 0.336984,
+      "totalBeats": 322,
+      "difficulty": "final",
+      "style": "metal (made by the song maker)",
+      "key": "A minor",
+      "sections": [
+        {
+          "name": "intro",
+          "startBeat": 0,
+          "endBeat": 16,
+          "energy": 0.4
+        },
+        {
+          "name": "build",
+          "startBeat": 16,
+          "endBeat": 32,
+          "energy": 0.8
+        },
+        {
+          "name": "drop",
+          "startBeat": 32,
+          "endBeat": 96,
+          "energy": 0.95
+        },
+        {
+          "name": "breakdown",
+          "startBeat": 96,
+          "endBeat": 128,
+          "energy": 0.5
+        },
+        {
+          "name": "build 2",
+          "startBeat": 128,
+          "endBeat": 160,
+          "energy": 0.8
+        },
+        {
+          "name": "drop 2",
+          "startBeat": 160,
+          "endBeat": 192,
+          "energy": 0.95
+        },
+        {
+          "name": "breakdown 2",
+          "startBeat": 192,
+          "endBeat": 224,
+          "energy": 0.5
+        },
+        {
+          "name": "build 3",
+          "startBeat": 224,
+          "endBeat": 240,
+          "energy": 0.8
+        },
+        {
+          "name": "drop 3",
+          "startBeat": 240,
+          "endBeat": 304,
+          "energy": 0.95
+        },
+        {
+          "name": "outro",
+          "startBeat": 304,
+          "endBeat": 322,
+          "energy": 0.35
+        }
+      ],
+      "cues": [
+        {
+          "beat": 32,
+          "type": "drop"
+        },
+        {
+          "beat": 160,
+          "type": "drop"
+        },
+        {
+          "beat": 240,
+          "type": "drop"
+        },
+        {
+          "beat": 316,
+          "type": "end"
+        }
+      ]
     }
   ]
 }

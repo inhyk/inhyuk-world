@@ -227,11 +227,14 @@ LEVELS.push(...extraLevels());
 // keys, and the three collectibles of a floor are keys (object 204).
 export const TOWER_FIRST = LEVELS.length;
 export const TOWER_FLOORS = 10;
-export const TOWER_DOORS = [[3, 4], [6, 10], [9, 18]]; // [floor index, keys needed]
+// [floor index, what opens it, how many] (the designer's plan 4: coins, blue coins and time;
+// engine Config::TOWER_DOOR_*): 20 coins from the levels, 3 blue coins from the tower, 15 minutes after 9F
+export const TOWER_DOORS = [[3, 'coins', 20], [6, 'blue', 3], [9, 'clock', 15 * 60]];
 // each tower floor has its own song: 200 + floor
 export const TOWER_SONG = 200;
 export const TOWER_SKIN = 31;
-const TOWER_TUNES = [6, 9, 11, 13, 15, 16, 17, 19, 21, 22];
+// much harder than before (the designer's plan 4: "더 타워가 너~~~무 쉬워"): insane at the bottom, extreme demon from 5F
+const TOWER_TUNES = [12, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
 function towerPlan(song, floor) {
   let turn = floor * 3 + 1;
@@ -267,6 +270,39 @@ function towerFloors() {
   });
 }
 LEVELS.push(...towerFloors());
+
+// ---------------------------------------------------------------------------
+// BLACK ECLIPSE, the last level after the tower (level 101 on the page, engine
+// level 110). The designer asked for another game's famous level "완전 똑같이";
+// it is not copied. He chose a new level of our own instead (2026-11-29): its own
+// song (210), dark colours, modes changing all the time (the spider too), very fast.
+export const FINAL_LEVEL = LEVELS.length;
+export const FINAL_SONG = 210;
+const FINAL_TURN = ['ship', 'spider', 'wave', 'ball', 'ufo', 'spider', 'wave', 'ship', 'ball', 'spider', 'ufo', 'wave'];
+function finalLevel() {
+  const song = SONG_LIST.find(entry => entry.index === FINAL_SONG);
+  if (!song) return [];
+  let turn = 0;
+  const next = () => FINAL_TURN[turn++ % FINAL_TURN.length];
+  const plan = song.sections.map(section => {
+    const beats = section.endBeat - section.startBeat;
+    if (/^outro/.test(section.name)) return {type: 'cube', speed: 3};
+    if (/^intro/.test(section.name)) return {type: 'cube', speed: 2};
+    // even the quiet parts keep changing
+    if (/^break/.test(section.name)) return {modes: [[next(), 48]], speed: 1};
+    if (/^build/.test(section.name)) return {modes: beats >= 32 ? [[next(), 48], [next(), 44]] : [[next(), 44]], speed: 2};
+    if (/^drop/.test(section.name)) return {modes: beats >= 64 ? [[next(), 60], [next(), 56], [next(), 52]] : [[next(), 56], [next(), 52]], speed: 3};
+    return {type: 'cube', speed: 3};
+  });
+  return [{
+    name: 'BLACK ECLIPSE', song: FINAL_SONG, bpm: song.bpm, seconds: song.durationSeconds, tune: 22,
+    difficulty: 'extreme', final: true, seed: EXTRA_SEEDS[FINAL_LEVEL + 1] ?? 9111,
+    // black and blood red, a little purple in the breaks
+    colors: [[[22, 6, 14], [70, 8, 22]], [[12, 8, 24], [44, 16, 80]], [[40, 0, 10], [140, 12, 30]]],
+    plan,
+  }];
+}
+LEVELS.push(...finalLevel());
 
 // levels built with the black blocks (the designer's sketch: like the black blocks of a fifth level)
 const BLACK_BLOCK_LEVELS = new Set([4, 13, 18, 19]);
@@ -320,7 +356,7 @@ const UPSIDE_PIECES = ['spikes1', 'spikes2', 'spikes3', 'small', 'orbPit', 'comb
 const BALL_PIECES = ['spikes', 'spikes', 'small', 'block', 'zig', 'zig'];
 // mode sections: how many columns the ball, UFO or wave part may take before
 // the rest of the song section runs as a cube again
-const MODE_COLUMNS = {ball: 64, ufo: 72, wave: 84};
+const MODE_COLUMNS = {ball: 64, ufo: 72, wave: 84, spider: 64};
 
 function mulberry32(seed) {
   return function random() {
@@ -357,7 +393,7 @@ export const make = {
   shipPortal: (c, r) => ({id: 13, x: gx(c), y: 42 + 30 * r}),
   cubePortal: (c, r) => ({id: 12, x: gx(c), y: 42 + 30 * r}),
   // ball, UFO and wave portals sit on row r like the cube and ship portals
-  modePortal: (mode, c, r) => ({id: {ship: 13, ball: 210, ufo: 211, wave: 212}[mode], x: gx(c), y: 42 + 30 * r}),
+  modePortal: (mode, c, r) => ({id: {ship: 13, ball: 210, ufo: 211, wave: 212, spider: 217}[mode], x: gx(c), y: 42 + 30 * r}),
   // speed gates stand on row r: 0 slow (1 arrow) ... 3 very fast (4 arrows)
   speedGate: (c, r, speed) => ({id: 213 + speed, x: gx(c), y: 18.75 + 30 * r}),
   pinkOrb: (c, r) => ({id: 220, x: gx(c), y: gy(r)}),
@@ -1242,18 +1278,19 @@ export class LevelBuilder {
     return false;
   }
 
-  ballSection(endColumn) {
+  ballSection(endColumn, mode = 'ball') {
     this.stepDownToFloor(endColumn);
     const start = this.column;
     const portal = start + 2;
     // runway, the ball portal on the floor, then the roof starts
     const cells = [];
     this.roof(cells, portal + 1, portal + 6);
-    const entry = {name: 'ballPortal', start, end: portal + 6, surface: 0, taps: 0, cells, extra: [make.modePortal('ball', portal, 0)], lastObstacle: portal};
+    const entry = {name: `${mode}Portal`, start, end: portal + 6, surface: 0, taps: 0, cells, extra: [make.modePortal(mode, portal, 0)], lastObstacle: portal};
     if (!this.tryPiece(entry)) return false;
     this.ballSide = 0;
     const ballRunway = () => {
-      const runway = {name: 'ballRunway', start: this.column, end: this.column + 2, surface: 0, taps: 0, cells: [], extra: [], lastObstacle: this.column + 2};
+      // (on the side it is on: the spider can wait under the roof too)
+      const runway = {name: 'ballRunway', start: this.column, end: this.column + 2, surface: 0, taps: 0, cells: [], extra: [], lastObstacle: this.column + 2, side: this.ballSide};
       this.roof(runway.cells, this.column, this.column + 2);
       if (!this.tryPiece(runway)) throw new Error(`level ${this.index + 1}: ball runway failed at ${this.column}`);
     };
@@ -1396,7 +1433,8 @@ export class LevelBuilder {
         for (const [mode, columns] of parts) {
           const partEnd = Math.min(endColumn, this.column + columns);
           if (partEnd - this.column < 16) break;
-          const done = mode === 'ball' ? this.ballSection(partEnd) : this.addShipSection(partEnd, mode);
+          // the spider (plan 4) uses the ball's floor-and-roof parts: a tap moves it to the other side at once
+          const done = mode === 'ball' || mode === 'spider' ? this.ballSection(partEnd, mode) : this.addShipSection(partEnd, mode);
           if (!done && this.spec.plan) console.warn(`level ${this.index + 1}: ${mode} part at ${this.column} did not fit`);
         }
         this.cubeSection(endColumn);
@@ -1434,7 +1472,7 @@ function levelHeader([background, ground]) {
 }
 
 function onExpectedSurface(player, piece) {
-  if (player.mode === 'ball') return player.y === (piece.side === 1 ? FLOOR - TILE * CEILING_ROW : FLOOR - TILE);
+  if (player.mode === 'ball' || player.mode === 'spider') return player.y === (piece.side === 1 ? FLOOR - TILE * CEILING_ROW : FLOOR - TILE);
   if (player.mode !== 'cube') return true;
   if (player.gravity === -1) return player.y === FLOOR - TILE * CEILING_ROW;
   return player.y === FLOOR - TILE * (piece.surface + 1);
@@ -1530,7 +1568,7 @@ export function buildLevel(index, songs = loadSongs()) {
     taps: builder.taps,
     pieces: builder.pieces.length,
     ships: builder.pieces.filter(p => p.name === 'ship').length,
-    ...(builder.spec.plan ? {modes: ['ball', 'ufo', 'wave', 'bluePad', 'blueOrb'].map(name => `${name} ${builder.pieces.filter(p => p.name === name || p.name === `${name}Portal`).length}`).join(', ')} : {}),
+    ...(builder.spec.plan ? {modes: ['ball', 'ufo', 'wave', 'spider', 'bluePad', 'blueOrb'].map(name => `${name} ${builder.pieces.filter(p => p.name === name || p.name === `${name}Portal`).length}`).join(', ')} : {}),
     upside: builder.pieces.filter(p => p.name === 'upsidePortal').length,
     narrowestWindow: builder.minMargin === Infinity ? null : builder.minMargin * 2 + 1,
     coins: parsed.objects.filter(o => o.id === 201 || o.id === 204).length,

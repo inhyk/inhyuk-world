@@ -7,7 +7,7 @@ seonn.dev 게임들이 같이 놀 때 쓰는 서버입니다. Cloudflare Worker 
 - 예외는 채팅 글(`data.chat`)입니다. 서버가 욕설, 전화번호, 링크, 메신저 아이디를 가려서 보내고, 신고에 쓰려고 방마다 거른 글 마지막 50줄을 기억합니다(모두 나간 뒤 10분까지).
 - 랜덤 매칭과 친구 초대로 만든 방(관계자 방)에서는 `data` 안의 모든 글자열(칸 이름 포함)을 거릅니다. 아래 "관계자 방에서 거르는 것".
 - 같이 쓰는 세계 하나 = Durable Object `World` 하나 (`<게임 이름>:<세계 이름>`). 방과 달리 모두 나가도 칸(놓은 블록 같은 것)이 남습니다. 아래 "같이 쓰는 세계".
-- 계정(닉네임+비밀번호, 이메일 없음), 친구, 1:1 대화, 차단, 신고, 게임 저장(클라우드 세이브)은 D1 에 저장합니다. 접속 상태와 알림은 `Lobby`(전체에 하나), 랜덤 매칭 줄은 `Matchmaker`(게임마다 하나)가 맡습니다.
+- 계정(닉네임+비밀번호, 이메일 없음), 친구, 1:1 대화, 차단, 신고, 게임 저장(클라우드 세이브), 온라인 맵은 D1 에 저장합니다. 접속 상태와 알림은 `Lobby`(전체에 하나), 랜덤 매칭 줄은 `Matchmaker`(게임마다 하나)가 맡습니다.
 
 게임별로 이 서버를 어떻게 쓰는지는 저장소 루트 `AGENTS.md` 의 "게임별 지금 상태" 표에 있습니다. 젤리 타워의 기기 계정(친구 코드, 방 코드)만 아직 PeerJS 공용 서버를 씁니다.
 
@@ -130,16 +130,16 @@ const { room, opponent } = await social.acceptInvite(inv.id, roomHooks);        
 | POST | `/invites/:id/accept` | 🔑 | | `{code, game, opponent}` (둘 다 `/live` 로 `room` 알림도 받음). 404, 409 `expired`/`offline` |
 | POST | `/invites/:id/decline` | 🔑 | | `{ok}` |
 | DELETE | `/invites/:id` | 🔑 | | `{ok}` 보낸 사람이 취소 |
-| POST | `/reports` | 🔑 | `{target, context:{kind:'dm'|'room'|'world'|'profile', game, room, world}, reason, messages}` | 201 `{id}`. 1시간에 10번 |
+| POST | `/reports` | 🔑 | `{target, context:{kind:'dm'|'room'|'world'|'map'|'profile', game, room, world, map}, reason, messages}` | 201 `{id}`. 1시간에 10번 |
 
-신고 증거는 서버가 직접 모읍니다. `dm` 은 두 사람 사이 마지막 50개, `room` 은 그 방이 기억하는 거른 채팅 50줄(신고한 사람이 그 방에 있었을 때만), `world` 는 그 세계가 기억하는 거른 채팅 50줄(신고한 사람이 그 세계에 있었을 때만). 신고한 사람이 보낸 `messages` 는 글자만 `{text}` 로(마지막 50개, 한 줄 300글자) 따로 저장합니다. `reason` 은 관리자만 보므로 거르지 않고 200글자까지 그대로 저장합니다.
+신고 증거는 서버가 직접 모읍니다. `dm` 은 두 사람 사이 마지막 50개, `room` 은 그 방이 기억하는 거른 채팅 50줄(신고한 사람이 그 방에 있었을 때만), `world` 는 그 세계가 기억하는 거른 채팅 50줄(신고한 사람이 그 세계에 있었을 때만), `map` 은 그 맵의 요약(아래 "온라인 맵"). 신고한 사람이 보낸 `messages` 는 글자만 `{text}` 로(마지막 50개, 한 줄 300글자) 따로 저장합니다. `reason` 은 관리자만 보므로 거르지 않고 200글자까지 그대로 저장합니다.
 
 ### WebSocket
 
 **내 계정 지우기** `POST /auth/delete` (🔑, 몸 `{password}`): 앱 안에서 계정을 지울 수 있어야 해서(앱스토어 5.1.1) 2026-10-07 에 더했습니다. 클라이언트는 `account.deleteAccount(password)`.
 
 - 비밀번호를 한 번 더 확인하고 `{ok: true}` 를 돌려줍니다. 틀리면 403 `wrong-password` (401 이 아닙니다. 401 은 클라이언트가 "로그인이 풀림"으로 보고 토큰을 버립니다). 비밀번호가 없으면 400 `bad-login`, 10분에 5번을 넘으면 429 `rate`.
-- 지우는 것: 그 계정의 로그인(모든 기기), 표, 친구, 친구 요청, 차단, 1:1 대화(양쪽이 주고받은 것 모두), 신고(한 것과 받은 것), 모든 게임의 저장과 랭킹 기록, 관전 목록. 되돌릴 수 없고 닉네임은 다시 쓸 수 있게 됩니다.
+- 지우는 것: 그 계정의 로그인(모든 기기), 표, 친구, 친구 요청, 차단, 1:1 대화(양쪽이 주고받은 것 모두), 신고(한 것과 받은 것), 모든 게임의 저장과 랭킹 기록, 관전 목록, 올린 온라인 맵(그 맵의 좋아요, 플레이 기록 포함), 남의 맵에 누른 좋아요(그 맵의 좋아요 수도 1 줄임)와 플레이 기록(플레이 수는 그대로). 되돌릴 수 없고 닉네임은 다시 쓸 수 있게 됩니다.
 - 다른 기기에서 접속 중이면 `/live`, 방, 매칭 줄을 바로 끊습니다 (`kicked`, 이유 `deleted`).
 - 정지된 계정은 🔑 길이 403 이라 지울 수 없습니다 (지우고 같은 닉네임으로 다시 만들어 정지를 피하지 못하게).
 - 그 계정에 걸린 신고도 같이 지워지므로, `admin_actions` 에 `self-delete` (누구, 언제, 열려 있던 신고 수)를 남깁니다.
@@ -270,6 +270,62 @@ world.chat('안녕');
 - D1 을 고치는 것(마이그레이션)은 없습니다. Durable Object 마이그레이션 `v3`(`World`)이 있어서 **서버만 다시 배포하면 됩니다**(`npx wrangler deploy` 가 같이 적용).
 - 장난으로 지은 것 치우기: 아래 "관리 페이지"의 "같이 쓰는 세계".
 
+## 온라인 맵 (2026-11-29, Dash CLASSIC)
+
+게임의 맵 만들기에서 만든 맵을 서버에 올리고, 다른 사람이 목록에서 골라 해 보고, 좋아요와 신고를 합니다. 처음 쓰는 게임은 Dash CLASSIC(`dash-classic`)입니다. 코드는 `src/maps.js`, 표는 `migrations/0005_maps.sql`(`maps`, `map_likes`, `map_plays`), 시험은 `test/maps.test.js`, 클라이언트는 `Social` 의 맵 메서드(`packages/net/social.mjs`).
+
+```js
+const social = new Social(account);
+const map = await social.uploadMap('dash-classic', { cells, song, colors }); // 맵 만들기의 저장 모양 그대로. → { id, number, ... }
+const { maps, more } = await social.maps('dash-classic', { sort: 'likes', page: 0 }); // 'new' | 'likes' | 'plays', 한 쪽에 20개
+const { maps: mine, max } = await social.myMaps('dash-classic');                    // 내가 올린 맵 (숨겨진 것은 hidden: true)
+const full = await social.map('dash-classic', id);                                   // full.data = { cells, song, colors }
+await social.playMap('dash-classic', id);                                            // 해 봤다 → { counted, plays }
+await social.likeMap('dash-classic', id);  await social.unlikeMap('dash-classic', id); // → { liked, likes }
+await social.deleteMap('dash-classic', id);                                          // 내 맵만
+await social.reportMap('dash-classic', id, map.maker.id, '이유');                      // 신고 (관리 페이지로 감)
+```
+
+**사람이 쓴 글은 없습니다.** 맵에는 제목이나 설명을 받지 않습니다. 목록에는 서버가 아는 것만 나옵니다: 만든 사람 닉네임, 그 사람의 맵 번호(`#1`, `#2` ...), 노래 번호, 블록 수, 플레이 수, 좋아요 수, 올린 때. 맵 데이터는 숫자뿐이고, 글자열이 하나라도 있으면 거절합니다.
+
+맵 데이터 `{ cells: [[c, r, id], ...], song, colors }` (이 세 키만):
+
+- `cells`: 정수 세 개짜리 배열 1~6000개. `c` 는 0~399, `r` 은 0~39, `id` 는 1~9999. 한 자리(`c`, `r`)에 블록 두 개는 안 됩니다. 서버는 `id`(블록 번호)의 뜻을 모릅니다(게임마다 다름).
+- `song`, `colors`: 0~99 정수.
+- 다른 키, 글자열, 소수, 중첩 객체, 범위 밖 숫자는 400 `bad-map`, 블록이 0개면 400 `empty-map`. 몸은 96KB 까지(블록 6000개가 84KB 쯤이라 다른 길의 64KB 보다 큼, 넘으면 413 `too-big`).
+- 서버는 `cells` 를 `c`, `r` 순으로 줄 세워 저장합니다. 그래서 같은 맵이면 블록 순서가 달라도 같은 맵입니다.
+
+| 방법 | 길 | 🔑 | 보내는 것 | 받는 것 |
+|---|---|---|---|---|
+| POST | `/maps/:game` | 🔑 | `{cells, song, colors}` | 201 `{map}`. 400 `bad-map`/`empty-map`, 409 `{error:'same-map', id, number}`(같은 사람이 똑같은 맵을 또 올림), 409 `{error:'map-limit', max:20}`, 429 `rate` |
+| GET | `/maps/:game?sort=new\|likes\|plays&page=0` | 🔑 | | `{sort, page, maps:[map], more}` 한 쪽에 20개, 50쪽(1000개)까지. 400 `bad-sort`/`bad-page` |
+| GET | `/maps/:game/mine` | 🔑 | | `{maps:[map + hidden], max:20}` 내 맵, 번호 순 |
+| GET | `/maps/:game/:id` | 🔑 | | `{map: map + data:{cells, song, colors}}`. 404 `not-found` |
+| POST | `/maps/:game/:id/play` | 🔑 | | `{counted, plays}` |
+| POST | `/maps/:game/:id/like` | 🔑 | | `{liked:true, likes}`. 내 맵이면 400 `own-map` |
+| DELETE | `/maps/:game/:id/like` | 🔑 | | `{liked:false, likes}` |
+| DELETE | `/maps/:game/:id` | 🔑 | | `{ok}`. 남의 맵이면 403 `not-owner`, 없으면 404 |
+
+`map` 모양: `{ id, number, maker: { id, nickname }, song, colors, blocks, plays, likes, created, liked, mine }` (`liked` 는 내가 좋아요를 눌렀는지, `mine` 은 내 맵인지).
+
+- 한도: 한 사람이 한 게임에 20개까지(숨겨진 맵도 셈, 지우면 자리가 남). 올리기는 한 사람이 1시간에 10번까지(모든 게임 합쳐, 409 로 거절된 것도 셈). 좋아요 누르기와 취소는 1분에 60번까지.
+- 맵 번호는 그 사람이 그 게임에 올린 맵 중 가장 큰 번호 + 1 입니다. 가장 큰 번호의 맵을 지우면 그 번호를 다시 씁니다. 20개 검사와 번호 매기기는 넣기와 한 SQL 문장이라 한꺼번에 올려도 넘치거나 겹치지 않습니다.
+- 목록과 맵 받기, 플레이, 좋아요에서 빠지는 것(404 `not-found`): 관리자가 숨긴 맵, 정지된 계정의 맵, 내가 차단한 사람과 나를 차단한 사람의 맵. 만든 사람도 숨겨진 자기 맵은 받을 수 없고 내 맵 목록에 `hidden: true` 로만 보입니다(지워서 자리를 비울 수 있음). 맵 번호가 숫자가 아니거나 길의 게임과 다른 게임의 맵이어도 404.
+- 정렬: `new` 는 최근에 올린 순, `likes` 는 좋아요 많은 순(같으면 플레이 많은 순, 그다음 최근 순), `plays` 는 플레이 많은 순(같으면 좋아요 많은 순, 그다음 최근 순). 쪽(`page`)은 순서대로 잘라 주는 것이라 넘기는 사이에 좋아요가 바뀌면 같은 맵이 두 쪽에 나오거나 빠질 수 있습니다.
+- 플레이는 사람마다 맵마다 한 번만 셉니다. 만든 사람이 자기 맵을 해 보는 것은 세지 않습니다(`counted:false`). 좋아요도 사람마다 맵마다 하나이고, 내 맵에는 누를 수 없습니다.
+- 신고: `POST /reports` 의 `{ target: 만든 사람 번호, context: { kind: 'map', game, map: 맵 번호 } }`. target 이 그 맵을 만든 사람이 아니거나 게임이 다르면 404, `map` 이 숫자가 아니면 400 `bad-map`. 증거로 그때의 맵 요약(번호, 블록 수, 노래, 색, 플레이 수, 좋아요 수, 올린 때)을 남깁니다. 관리 페이지에서 그 맵을 그림으로 보고 숨깁니다(아래 "관리 페이지").
+- 예전 서버(맵을 모르는 서버)는 `/maps` 에 JSON 이 아닌 404 를 줍니다. 브라우저에서는 그 404 에 CORS 머리글이 없어 요청 자체가 실패하므로, 클라이언트는 맵 길이 실패하면 `/me` 를 한 번 더 물어 서버가 살아 있으면 `no-maps`("온라인 맵은 게임 서버가 새 버전이 되면 쓸 수 있어.")로 바꿉니다. `/me` 도 안 되면 `network` 그대로입니다. 게임은 `no-maps` 면 온라인 맵 버튼을 막고 그 문장을 보여 주면 됩니다.
+- 게임 클라이언트가 처리할 오류 코드: `no-maps`, `bad-map`, `empty-map`, `same-map`(`error.map` 에 `{id, number}`), `map-limit`(`error.max`), `rate`, `too-big`, `not-found`, `own-map`, `not-owner`, `bad-sort`, `bad-page`, `login-required`, `suspended`, `network`.
+- 저장 크기: 맵 하나가 블록 수 × 14바이트쯤(6000개면 84KB)입니다. 한 사람이 한 게임에 많아야 1.7MB 쯤입니다.
+
+**배포 순서 (부모님이 할 일)**: 표가 먼저 있어야 하므로 아래 순서로 합니다. 표 없이 서버만 먼저 배포하면 맵 길과 계정 지우기(`/auth/delete`, 맵 표도 지움)가 500 으로 실패합니다.
+
+```bash
+cd services/net
+npx wrangler d1 migrations apply net --remote   # 0005_maps.sql (적용 안 된 것만 적용)
+npx wrangler deploy
+```
+
 ## 관리 페이지
 
 `https://net.seonn.workers.dev/admin` 에서 신고(서버가 모은 기록과 신고자가 보낸 기록)를 보고 계정을 정지하거나 풀고, 신고를 무시하고, 닉네임으로 사용자를 찾습니다. 정지하면 그 계정의 로그인과 아직 안 쓴 표가 모두 지워지고, `/live` 연결, 들어가 있는 방과 세계, 매칭 줄이 바로 끊기며, 로그인과 매칭, 표로 방 들어가기가 거부됩니다. 방, 세계, 매칭 줄을 찾으려고 `Lobby` 가 사람마다 하루 안에 들어간 곳을 20곳까지 적어 둡니다(표로 들어올 때 적음). 코드로 만든 공개 방에 표 없이 들어간 연결은 누구인지 모르므로 끊지 못합니다. 관리 동작은 `admin_actions` 표에 남습니다.
@@ -283,6 +339,11 @@ world.chat('안녕');
 | POST | `/admin/api/worlds/:game/:world/users/:id/purge` | `{}` | `{ok, removed}` |
 | POST | `/admin/api/worlds/:game/:world/clear` | `{}` | `{ok, removed}` |
 | POST | `/admin/api/users/:id/suspend` | `{reason, purgeCells?: true}` | `{ok}` (`purgeCells` 면 `{ok, removed}`) |
+| GET | `/admin/api/maps/:id` | | `{map:{id, game, number, maker:{id, nickname, suspended}, blocks, song, colors, plays, likes, created, hidden, hiddenAt, cells}}` |
+| POST | `/admin/api/maps/:id/hide` | `{reason}` | `{ok}` |
+| POST | `/admin/api/maps/:id/unhide` | `{}` | `{ok}` |
+
+온라인 맵 신고: 맵 신고 카드에는 신고할 때의 맵 요약이 나오고, "맵 보기"를 누르면 지금 맵을 그림(칸 하나 3px, 블록 번호마다 다른 색)으로 그립니다. 블록으로 글자나 전화번호, 나쁜 그림을 그렸는지 여기서 봅니다. "맵 숨기기"는 그 맵을 목록과 받기에서 빼고(만든 사람의 내 맵 목록에는 숨김으로 남음), 그 맵의 열린 신고를 모두 "정지함"으로 닫고, `admin_actions` 에 `hide-map`(대상은 만든 사람, 내용은 `<게임> #<번호> (맵 <id>) <이유>`)을 남깁니다. "숨김 풀기"는 `unhide-map`. 만든 사람이 맵을 지웠으면 "맵을 찾을 수 없어요"가 나옵니다. 계정 정지는 예전처럼 "계정 정지"로 합니다(정지된 계정의 맵은 모두 목록에서 빠짐).
 
 관리자 비밀번호 하나로 들어갑니다. 비밀번호는 코드나 `wrangler.jsonc` 에 적지 않고 Worker secret `ADMIN_PASSWORD` 로 둡니다(아래 "처음 한 번 배포하기" 5번). 비밀번호가 없거나 12글자보다 짧으면 `/admin` 아래는 모두 403 이고 "관리자 비밀번호가 설정되지 않았어요" 만 보입니다.
 
@@ -326,7 +387,7 @@ npm run check     # 배포 없이 빌드만 확인 (wrangler deploy --dry-run)
    npx wrangler d1 create net
    npx wrangler d1 migrations apply net --remote
    ```
-   나중에 `migrations/` 에 파일이 늘면 `migrations apply net --remote` 만 다시 합니다. 이미 배포한 뒤 게임 저장(`0002_saves.sql`)이나 관리자 로그인(`0003_admin_sessions.sql`), 랭킹과 관전(`0004_stats.sql`)을 더할 때도 배포 전에 이것만 하면 됩니다(적용 안 된 것만 적용).
+   나중에 `migrations/` 에 파일이 늘면 `migrations apply net --remote` 만 다시 합니다. 이미 배포한 뒤 게임 저장(`0002_saves.sql`)이나 관리자 로그인(`0003_admin_sessions.sql`), 랭킹과 관전(`0004_stats.sql`), 온라인 맵(`0005_maps.sql`)을 더할 때도 배포 전에 이것만 하면 됩니다(적용 안 된 것만 적용).
    ```bash
    npx wrangler d1 migrations apply net --remote
    ```

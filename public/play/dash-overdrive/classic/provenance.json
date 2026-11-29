@@ -19,9 +19,9 @@
   "levels": "games/dash-overdrive/classic/levels/generate.mjs",
   "check": "games/dash-overdrive/classic/levels/verify.mjs"
  },
- "packageBytes": 8255513,
- "packageSha256": "3cc94dad773f892fbd29ab0056192f08f04418d7558fcb3d689d1d166df50f56",
- "wasmSha256": "0ddda2330b80141a189f081af94030a85b40d49f3b3eb63975601736282be64b",
+ "packageBytes": 8656030,
+ "packageSha256": "d149519d769c9e73ac2d01a5c01f1463261d1a1304fb6a420db8de646e444b81",
+ "wasmSha256": "6a285b1a3586e0c0a828e89b4eecd25368540aa91bd772632af5b4dcd0706fb3",
  "levels": [
   {
    "level": 1,
@@ -828,80 +828,88 @@
    "name": "DASH TOWER 1F",
    "bpm": 178.05,
    "songSeconds": 49.2,
-   "objects": 323,
-   "sha256": "a76358b8a6501ee2a35584970be75232a73730eb694e9655b062f83bd519482f"
+   "objects": 274,
+   "sha256": "475d4930fdce9f0fceebb727ab4e3cf121f4eaa7523f0652ae346a5feb031331"
   },
   {
    "level": 102,
    "name": "DASH TOWER 2F",
    "bpm": 155.79,
    "songSeconds": 62.392,
-   "objects": 133,
-   "sha256": "9fc40d3d69e45a22369468050401cc5308205ef3da890f438a2513e4209a8f9b"
+   "objects": 463,
+   "sha256": "8c2671ce6e6fce7d287873f02c3b832cb92029b583a7399009991506fa9d6411"
   },
   {
    "level": 103,
    "name": "DASH TOWER 3F",
    "bpm": 155.79,
    "songSeconds": 50.067,
-   "objects": 358,
-   "sha256": "41d733cc45e5bdd240a7faa0f71f2da51cf9dcaadd8a9f13386b9f6284fcd40d"
+   "objects": 394,
+   "sha256": "c18a5bf8899d7257bef408bb2e512f5a9014776b041007e6bbb8fbea447e7219"
   },
   {
    "level": 104,
    "name": "DASH TOWER 4F",
    "bpm": 138.48,
    "songSeconds": 70.191,
-   "objects": 402,
-   "sha256": "f66f6b1881f674913d2f4ab0ca2ac443c9d4d53378b1799188bc572de3ea0ba3"
+   "objects": 445,
+   "sha256": "7ab9f1d7622b5837d0f166ea1abcc466b0ed4c77e1c971b3a4bf3740318b5e69"
   },
   {
    "level": 105,
    "name": "DASH TOWER 5F",
    "bpm": 178.05,
    "songSeconds": 59.983,
-   "objects": 153,
-   "sha256": "81959c0b8cc38230f6a02f4fff4263e28c05b397f02e2a2dd85a39f1387252b8"
+   "objects": 478,
+   "sha256": "88e4e7b543132c84102365647cc64dcfd8a40f74e0dbfe51d2a44a87c5efb924"
   },
   {
    "level": 106,
    "name": "DASH TOWER 6F",
    "bpm": 178.05,
    "songSeconds": 54.591,
-   "objects": 228,
-   "sha256": "546a4f20ea4455a931f57998d2db5f2dc77f705237d96115fa87c63fce8f3033"
+   "objects": 708,
+   "sha256": "230c329c335fec99c841b4f843efb9c96a4a97543e609aad6517b1d1fe3ddf66"
   },
   {
    "level": 107,
    "name": "DASH TOWER 7F",
    "bpm": 178.05,
    "songSeconds": 65.375,
-   "objects": 289,
-   "sha256": "8fb0360876c5eedb8a8547bc08ed7dd00231e05a7a90d530022e8df22b90134d"
+   "objects": 585,
+   "sha256": "595d0ff2204b24f9c287efe65c9beb40ccf0f138f7fbca2eb4aedb7352eeedd3"
   },
   {
    "level": 108,
    "name": "DASH TOWER 8F",
    "bpm": 155.79,
    "songSeconds": 56.23,
-   "objects": 736,
-   "sha256": "b1c643c5c3c8b0c461329575cb55ad7822c6214e6828f6b5a5110558ebed8886"
+   "objects": 978,
+   "sha256": "485832fb33d9faa1940fbecb7f30beb30681e2b2525a7325ccead0893fca41a2"
   },
   {
    "level": 109,
    "name": "DASH TOWER 9F",
    "bpm": 138.48,
    "songSeconds": 63.258,
-   "objects": 428,
-   "sha256": "77360013e19a8ab9500c8d5509ab56e1335318b833a09f2ee62e251e3e9c2240"
+   "objects": 1300,
+   "sha256": "cc7642e0629362321dd9c2226805de8d994ec1a35fb2c2fd4bbf4435a2830fa3"
   },
   {
    "level": 110,
    "name": "DASH TOWER 10F",
    "bpm": 138.48,
    "songSeconds": 84.055,
-   "objects": 906,
-   "sha256": "774dc2c216ac830b54bb4ab0ec1de1bc673fccde45fd9ae0fec3c6589ec22ae6"
+   "objects": 1122,
+   "sha256": "60dc642bd28b4c8f56384e9115e775a106f3818e6915db908def18e34942b4f8"
+  },
+  {
+   "level": 111,
+   "name": "BLACK ECLIPSE",
+   "bpm": 178.05,
+   "songSeconds": 108.509,
+   "objects": 3148,
+   "sha256": "f4adb4b365cfba38fe3976c350457b89388de82760a18606a9155fc4f6df3e11"
   }
  ]
 }

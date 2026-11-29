@@ -448,11 +448,18 @@ function confirmBox({text, ok, reason = false}) {
 
 // ---------- logging in ----------
 
+// The page (launcher.js) opens the whole game only while logged in (the designer's plan 4:
+// "로그인을 안하면 20~100레벨 까지는 없고 완전 다 만든 건 활성화 되지 않게").
+function announceLogin() {
+  window.dispatchEvent(new CustomEvent('classic-login', {detail: {loggedIn: Boolean(social)}}));
+}
+
 function startSocial() {
   stopSocial();
   social = new Social(account, socialHooks);
   social.live().catch(() => {});
   loadLists();
+  announceLogin();
 }
 
 function stopSocial() {
@@ -467,6 +474,7 @@ function stopSocial() {
   outgoing = [];
   $('social-results').textContent = '';
   $('social-q').value = '';
+  announceLogin();
 }
 
 function lostLogin(reason) {
@@ -1105,6 +1113,19 @@ window.addEventListener('pagehide', () => {
 window.classicSocial = {
   isOpen: () => !panel.hidden,
   close: () => close(),
+  loggedIn: () => Boolean(social),
+  // the login form with a line saying why (a locked level, the tower, the map maker …)
+  openLogin(text) {
+    if (social) return;
+    show('login');
+    if (text) setStatus(offSite ? OFF_SITE_MESSAGE : text);
+  },
+  // online ranking (the designer's plan 4: "리더보드도 만들어줘. 온라인으로"); the server keeps
+  // the numbers and the nicknames, the page only sends numbers
+  rankings: by => (social ? social.rankings(GAME, by) : Promise.reject(new Error('login'))),
+  putStats: stats => (social ? social.putStats(GAME, stats) : Promise.resolve(null)),
+  // the logged-in Social, for the online maps
+  social: () => social,
   status: () => ({
     loggedIn: Boolean(social),
     nickname: social ? account.user?.nickname ?? '' : '',
@@ -1123,5 +1144,8 @@ window.classicSocial = {
 if (account.loggedIn) {
   startSocial();
   if (!account.user) call(() => account.me()).then(paint, () => {});
+} else {
+  // the page guessed from storage; say for sure that nobody is logged in
+  announceLogin();
 }
 paint();

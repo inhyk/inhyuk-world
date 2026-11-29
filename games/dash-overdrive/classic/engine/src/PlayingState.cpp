@@ -5,6 +5,7 @@
 #include "LevelManager.h"
 #include "LevelSelect.h"
 #include "Text.h"
+#include "Storage.h"
 #include <SDL_image.h>
 #include <string>
 #include <fstream>
@@ -26,6 +27,7 @@ void PlayingState::init(Game *game) {
     GameState::init(game);
     m_Type = StateType::PLAYING_STATE;
     m_Player.init(m_Game);
+    m_Boss.init(m_Game);
     m_LevelManager.init(m_Game);
     m_LevelEndBlockTexture = IMG_LoadTexture(m_Renderer, "res/gfx/objects/2.png");
     if (m_LevelEndBlockTexture == nullptr) {
@@ -65,6 +67,7 @@ void PlayingState::init(Game *game) {
     m_LoadingTexture = Text::createTexture(m_Renderer, "Loading music...");
     m_CoinTexture = IMG_LoadTexture(m_Renderer, "res/gfx/coinIcon.png");
     m_AttemptWordTexture = IMG_LoadTexture(m_Renderer, "res/gfx/attempt.png");
+    for (int i = 0; i < 3; i++) m_CountTextures[i] = Text::createTexture(m_Renderer, std::to_string(i + 1));
     m_CoinEmptyTexture = IMG_LoadTexture(m_Renderer, "res/gfx/coinEmpty.png");
     m_KeyTexture = IMG_LoadTexture(m_Renderer, "res/gfx/keyIcon.png");
     m_KeyEmptyTexture = IMG_LoadTexture(m_Renderer, "res/gfx/keyEmpty.png");
@@ -153,6 +156,13 @@ void PlayingState::destroy() {
     SDL_DestroyTexture(m_NewSkinTexture);
     Mix_FreeChunk(m_LevelCompleteSound);
     Mix_FreeMusic(m_PracticeMusic);
+    m_Boss.destroy();
+}
+
+// the boss room of the level just loaded, if it has one
+void PlayingState::placeBoss() {
+    if (m_LevelManager.getBossX() >= 0) m_Boss.setRoom(m_LevelManager.getBossX());
+    else m_Boss.clear();
 }
 
 void PlayingState::enter() {
@@ -170,6 +180,7 @@ void PlayingState::enter() {
     m_Player.reset();
     m_Player.setPlatformer(Config::isTowerFloor(m_Level));
     m_LevelManager.reset(m_Level);
+    placeBoss();
     m_InitialBackground = m_LevelManager.getInitialBackground();
     m_InitialGround = m_LevelManager.getInitialGround();
     m_Game->getBackground().fade(m_InitialBackground.r, m_InitialBackground.g, m_InitialBackground.b, 0);
@@ -184,7 +195,7 @@ void PlayingState::enter() {
     }
     m_Spectating = -1;
     m_UnlockedSkin = false;
-    m_LevelBeginTimer = 60;
+    m_LevelBeginTimer = COUNTDOWN;
     m_SongWaitTime = 0;
     m_SongMissing = false;
     m_IsTimerFinished = false;
@@ -341,6 +352,12 @@ void PlayingState::update(float deltaTime) {
         m_IsSongPlaying = true;
     }
     m_Player.update(deltaTime);
+    if (!m_Player.isDead()) {
+        const SDL_FPoint at = m_Player.getPosition();
+        if (m_Boss.update(deltaTime, { at.x, at.y, static_cast<float>(Config::TILE_SIZE), static_cast<float>(Config::TILE_SIZE) }, false)) {
+            m_Player.die();
+        }
+    }
     if (isSpectating() && m_Ghosts[m_Spectating].visible) {
         // the camera follows the friend being watched, like it follows the player
         const Ghost &ghost = m_Ghosts[m_Spectating];
@@ -426,6 +443,12 @@ void PlayingState::updateEndLevel(float deltaTime) {
             LevelSelect::get().setBestPracticePercentage(100);
         } else {
             const bool firstClear = !LevelSelect::get().isCleared(m_Level);
+            if (firstClear && m_Level == Config::TOWER_FIRST + Config::TOWER_DOOR_FLOORS[2] - 1) {
+                // the clock door in front of 10F starts waiting now
+#ifdef __EMSCRIPTEN__
+                Storage::setInt(Storage::TOWER_CLOCK, static_cast<int>(EM_ASM_DOUBLE({ return Math.floor(Date.now() / 1000); })));
+#endif
+            }
             LevelSelect::get().setBestPercentage(100);
             // coins only count when the level is finished without practice
             LevelSelect::get().saveCoins(m_Player.getCoins());
@@ -485,8 +508,23 @@ void PlayingState::renderAttempt() const {
     Text::renderTexture(m_Renderer, m_AttemptNumberTexture, static_cast<int>(x + 222.0f + 30.0f), static_cast<int>(y + 61.0f), false, true, 1.0f);
 }
 
+// 1, then 2, then 3 in the middle of the screen; each one pops in big and settles
+void PlayingState::renderCountdown() const {
+    if (m_IsTimerFinished || m_LevelBeginTimer <= 0) return;
+    const float elapsed = COUNTDOWN - m_LevelBeginTimer;
+    const int index = std::clamp(static_cast<int>(elapsed / COUNT_STEP), 0, 2);
+    SDL_Texture *texture = m_CountTextures[index];
+    if (texture == nullptr) return;
+    const float t = (elapsed - index * COUNT_STEP) / COUNT_STEP;
+    const float scale = 2.6f - 0.8f * std::min(1.0f, t * 4.0f);
+    SDL_SetTextureAlphaMod(texture, static_cast<Uint8>(255 * std::clamp((1.0f - t) * 3.0f, 0.0f, 1.0f)));
+    Text::renderTexture(m_Renderer, texture, m_Game->getWidth() / 2, m_Game->getHeight() / 2 - 80, true, true, scale);
+    SDL_SetTextureAlphaMod(texture, 255);
+}
+
 void PlayingState::render() const {
     m_LevelManager.render();
+    m_Boss.render();
     renderAttempt();
     renderGhosts();
     // Keep the player in front of blocks and decorations. Drawing it first makes
@@ -501,6 +539,8 @@ void PlayingState::render() const {
     }
     Text::renderTexture(m_Renderer, m_LevelPercentTexture, m_Game->getWidth()/2, 10, true, false, 0.5f);
     renderCoins();
+    m_Boss.renderLife();
+    renderCountdown();
     if (!m_IsTimerFinished && m_Song == nullptr && m_LevelBeginTimer <= 0) {
         Text::renderTexture(m_Renderer, m_LoadingTexture, m_Game->getWidth()/2, m_Game->getHeight()/3, true, true, 0.6f);
     }
@@ -551,7 +591,7 @@ void PlayingState::setGhost(int slot, bool visible, float x, float y, float rota
     if (slot < 0 || slot >= GHOST_COUNT) {
         return;
     }
-    const Gamemode body = static_cast<Gamemode>(std::clamp(mode, 0, static_cast<int>(Gamemode::WAVE)));
+    const Gamemode body = static_cast<Gamemode>(std::clamp(mode, 0, static_cast<int>(Gamemode::SPIDER)));
     m_Ghosts[slot] = { visible, x, y, rotation, body, gravity < 0 ? -1 : 1, std::clamp(skin, 0, Config::SKIN_COUNT - 1) };
 }
 
@@ -626,7 +666,7 @@ void PlayingState::attemptResetTimer() {
     if (m_IsTimerFinished) {
         return;
     }
-    m_LevelBeginTimer = 60;
+    m_LevelBeginTimer = COUNTDOWN;
 }
 
 void PlayingState::updateNewBestTexture() {
@@ -665,12 +705,18 @@ int PlayingState::simLoad(int level) {
     m_Player.reset();
     m_Player.setPlatformer(Config::isTowerFloor(level) || level == SIM_PLATFORMER_SLOT);
     m_LevelManager.reset(level);
+    placeBoss();
     return static_cast<int>(m_LevelManager.getObjects().size());
 }
 
 int PlayingState::simStepButtons(int buttons, float deltaTime) {
     m_Player.simUpdateButtons(buttons, deltaTime);
     if (m_Player.isDead()) {
+        return 1;
+    }
+    const SDL_FPoint at = m_Player.getPosition();
+    if (m_Boss.update(deltaTime, { at.x, at.y, static_cast<float>(Config::TILE_SIZE), static_cast<float>(Config::TILE_SIZE) }, true)) {
+        m_Player.die();
         return 1;
     }
     if (m_Player.getPosition().x > m_LevelManager.getFurthestX() + 2*Config::TILE_SIZE) {

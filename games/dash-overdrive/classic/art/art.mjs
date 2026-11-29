@@ -269,6 +269,7 @@ const PORTAL_SCHEMES = {
   ball: { light: '#ffcfb0', mid: '#ff6a3d', deep: '#d8263a' },
   ufo: { light: '#fffbd2', mid: '#ffe04d', deep: '#f2a900' },
   wave: { light: '#d4fffb', mid: '#3fefe2', deep: '#00a3d6' },
+  spider: { light: '#ead6ff', mid: '#a45cff', deep: '#4b1fa8' },
 };
 
 function portalSymbol(kind, cx, cy, br) {
@@ -293,6 +294,19 @@ function portalSymbol(kind, cx, cy, br) {
       `<rect x="${n2(cx - h)}" y="${n2(cy - h)}" width="${n2(2 * h)}" height="${n2(2 * h)}" rx="${s(0.2)}" fill="${WHITE}" ${line}/>` +
       `<circle cx="${n2(cx - br * 0.2)}" cy="${n2(cy - br * 0.05)}" r="${s(0.09)}" fill="${NAVY}"/>` +
       `<circle cx="${n2(cx + br * 0.2)}" cy="${n2(cy - br * 0.05)}" r="${s(0.09)}" fill="${NAVY}"/>`
+    );
+  }
+  if (kind === 'spider') {
+    // a little spider with an up-and-down arrow: it jumps to the other side at once
+    const X = (v) => n2(cx + v * br);
+    const Y = (v) => n2(cy + v * br);
+    const legs = [-0.3, 0, 0.3]
+      .map((k) => `<path d="M${X(-0.2)} ${Y(k * 0.6)} Q${X(-0.55)} ${Y(k - 0.25)} ${X(-0.78)} ${Y(k + 0.2)} M${X(0.2)} ${Y(k * 0.6)} Q${X(0.55)} ${Y(k - 0.25)} ${X(0.78)} ${Y(k + 0.2)}" fill="none" stroke="${NAVY}" stroke-width="${n2(br * 0.11)}" stroke-linecap="round"/>`)
+      .join('');
+    return (
+      legs +
+      `<ellipse cx="${n2(cx)}" cy="${n2(cy)}" rx="${s(0.32)}" ry="${s(0.4)}" fill="${WHITE}" ${line}/>` +
+      `<path d="M${X(0)} ${Y(-0.26)} V${Y(0.26)} M${X(-0.12)} ${Y(-0.12)} L${X(0)} ${Y(-0.27)} L${X(0.12)} ${Y(-0.12)} M${X(-0.12)} ${Y(0.12)} L${X(0)} ${Y(0.27)} L${X(0.12)} ${Y(0.12)}" fill="none" stroke="${NAVY}" stroke-width="${n2(br * 0.09)}" stroke-linecap="round" stroke-linejoin="round"/>`
     );
   }
   if (kind === 'ball' || kind === 'ufo' || kind === 'wave') {
@@ -803,18 +817,21 @@ function keyParts(scale, { glow = false } = {}) {
     `<path d="M${v(57)} ${v(60)} V${v(100)}" stroke="${WHITE}" stroke-opacity=".45" stroke-width="${n2(Math.max(2.5 * k, 1.2))}" stroke-linecap="round"/>`;
   return { defs, body };
 }
+// The tower's collectible is a blue coin now (the designer's plan 4: "열쇠 모으는 건 그냥 코인,
+// 파란코인, 시간으로 열 수 있게"): the gold coin painted blue with a white star. Same files as the key.
+const BLUE_COIN_PAINT = [
+  ['#fff3a8', '#e6f6ff'], ['#ffd23d', '#5ac8ff'], ['#ffb000', '#2f8fff'], ['#e08600', '#1a5fd6'], ['#ffe98a', '#c4ecff'],
+  ['#f0ffc4', '#ffffff'], ['#bfff59', '#eef7ff'], ['#86d630', '#a9c8ff'],
+];
+const toBlue = (text) => BLUE_COIN_PAINT.reduce((out, [from, to]) => out.split(from).join(to).split(from.toUpperCase()).join(to), text);
 function key() {
-  const { defs, body } = keyParts(1, { glow: true });
-  return svg(120, 120, defs, body + `<path d="${sparkle(98, 22, 8)}" fill="${WHITE}"/>`);
+  return toBlue(coin());
 }
 function keyIcon() {
-  const { defs, body } = keyParts(64 / 120);
-  return svg(64, 64, defs, body);
+  return toBlue(coinIcon());
 }
 function keyEmpty() {
-  const k = 64 / 120;
-  const { body } = keyParts(k);
-  return svg(64, 64, '', `<g opacity=".38" fill="none">${body.replace(/fill="url\(#kgold\)"/g, 'fill="#0b1030" fill-opacity=".5"').replace(/stroke="#0b1030"/g, 'stroke="#ffffff"')}</g>`);
+  return coinEmpty().split('stroke="#ffffff" stroke-opacity=".62"').join('stroke="#7fc8ff" stroke-opacity=".75"');
 }
 
 function coinEmpty() {
@@ -1539,6 +1556,143 @@ function waveBody() {
   return svg(90, 90, defs, body);
 }
 
+// spider mode (the designer: "왼쪽 벽에서 반대쪽 벽으로 빠르게 가는 캐릭터도 만들어"): a round shell
+// on six legs; the cube looks out of the window (64 x 64 at 28, 22). Legs stand on the floor
+// at the bottom; the engine turns the picture over on the ceiling.
+function spiderBody() {
+  const defs =
+    rad('shell', 46, 34, 70, [[0, '#93b3ff'], [0.5, '#3f6dff'], [1, '#1a37a2']]) +
+    lin('leg', 0, 60, 0, 118, [[0, '#efffc6'], [0.5, ACID], [1, '#78c62a']]);
+  // bent legs: up and out to a knee, then down to a foot on the floor
+  const LEGS = [[22, 66, 3, 84, 5, 115], [30, 88, 15, 101, 19, 116], [44, 96, 33, 108, 36, 116]];
+  const leg = ([x0, y0, kx, ky, fx, fy]) => {
+    const d = `M${x0} ${y0} L${kx} ${ky} L${fx} ${fy}`;
+    return `<path d="${d}" fill="none" stroke="${NAVY}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="${d}" fill="none" stroke="url(#leg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+  const mirror = ([x0, y0, kx, ky, fx, fy]) => [120 - x0, y0, 120 - kx, ky, 120 - fx, fy];
+  const body =
+    LEGS.map(leg).join('') + LEGS.map(mirror).map(leg).join('') +
+    `<rect x="14" y="8" width="92" height="92" rx="34" fill="${NAVY}"/>` +
+    `<rect x="19" y="13" width="82" height="82" rx="29" fill="url(#shell)"/>` +
+    `<path d="M30 24 Q44 15 62 15" fill="none" stroke="${WHITE}" stroke-opacity=".7" stroke-width="3.5" stroke-linecap="round"/>` +
+    `<rect x="24.5" y="18.5" width="71" height="71" rx="20" fill="${NAVY}"/>` +
+    [[20, 56], [100, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#dfe7ff" stroke="${NAVY}" stroke-width="2.4"/>`).join('');
+  return svg(120, 120, defs, body);
+}
+
+// Mode skins (the designer: "UFO, 웨이브 같은 것도 스킨을 고를 수 있게 해줘"): every vehicle in
+// six colours. Variant 0 is the picture above; the others swap its blue and acid-green paints.
+const MODE_PAINTS = [
+  null,
+  { name: 'fire', b: ['#ffb0a0', '#ff5a4a', '#d8263a', '#8f1424'], a: ['#fff3b0', GOLD, '#e09a00'] },
+  { name: 'grape', b: ['#d6b8ff', '#9a5cff', '#6a2ae0', '#3d1690'], a: ['#ffd6ea', '#ff6fb0', '#d63c86'] },
+  { name: 'forest', b: ['#b4f0c4', '#3fcf74', '#1f9e4f', '#11592f'], a: [WHITE, '#eef3ff', '#b8c6e8'] },
+  { name: 'night', b: ['#8a96b8', '#465275', '#262e4c', '#121830'], a: ['#ffe0b0', '#ff9a3d', '#e0661c'] },
+  { name: 'gold', b: ['#fff2b0', '#ffcf3d', '#e8a000', '#a86c00'], a: ['#d4fffb', '#3fefe2', '#00a3d6'] },
+];
+const PAINT_SLOTS = [
+  [['#86a8ff', '#93b3ff', '#a9c0ff', '#dfe7ff'], 'b', 0],
+  [['#3f6dff', '#2a4cc9'], 'b', 1],
+  [['#2559eb', '#1937a3', '#1a37a2', '#1a35a0', '#1a2a66'], 'b', 2],
+  [['#13246e'], 'b', 3],
+  [['#efffc6', '#f0ffc4', '#f2ffcc'], 'a', 0],
+  [['#bfff59'], 'a', 1],
+  [['#93dd34', '#78c62a', '#6fbe24', '#86d630'], 'a', 2],
+];
+function repaint(make, variant) {
+  return () => {
+    let out = make();
+    const paint = MODE_PAINTS[variant];
+    if (!paint) return out;
+    for (const [colors, family, index] of PAINT_SLOTS) {
+      for (const color of colors) out = out.split(color).join(paint[family][index]).split(color.toUpperCase()).join(paint[family][index]);
+    }
+    return out;
+  };
+}
+const MODE_ART = [
+  ['ship', ship, 149, 88],
+  ['ball', ballBody, 120, 120],
+  ['ufo', ufoBody, 149, 88],
+  ['wave', waveBody, 90, 90],
+  ['spider', spiderBody, 120, 120],
+];
+
+// ================================================================ tower boss
+// The boss on top of DASH TOWER (the designer's plan 4: "마지막(더 타워)에서 보스도 나오게 해줘"):
+// 돌탑 수호자, a stone guardian made of the tower's own bricks, with a battlement crown,
+// glowing eyes, a gem and two floating fists. Drawn here, not taken from any game.
+function bossBody() {
+  const defs =
+    lin('stone', 0, 60, 0, 330, [[0, '#c9c3e6'], [0.5, '#8d86b8'], [1, '#544d82']]) +
+    lin('crown', 0, 20, 0, 90, [[0, '#ffe08a'], [1, '#e09a00']]) +
+    rad('eye', 0, 0, 1, [[0, '#ffffff'], [0.35, '#ffd0f0'], [1, '#ff3d7f']], 'gradientUnits="objectBoundingBox" cx=".5" cy=".5" r=".5"') +
+    rad('gem', 180, 118, 26, [[0, '#e6fcff'], [0.5, '#5ac8ff'], [1, '#1a5fd6']]) +
+    lin('fist', 0, 190, 0, 300, [[0, '#b8b1dc'], [1, '#5f5890']]);
+  const bricks = [150, 200, 250, 300]
+    .map((y, row) => [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${n2(34 + i * 56 + (row % 2) * 28)}" y="${y}" width="52" height="44" rx="6" fill="none" stroke="${NAVY}" stroke-opacity=".16" stroke-width="3"/>`).join(''))
+    .join('');
+  const fist = (cx) =>
+    `<rect x="${cx - 34}" y="214" width="68" height="70" rx="20" fill="url(#fist)" stroke="${NAVY}" stroke-width="8"/>` +
+    [0, 1, 2].map((i) => `<path d="M${cx - 22 + i * 22} 222 V246" stroke="${NAVY}" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>`).join('');
+  const body =
+    fist(36) + fist(324) +
+    // crown of battlements
+    `<path d="M70 96 V40 H112 V62 H148 V40 H212 V62 H248 V40 H290 V96 Z" fill="url(#crown)" stroke="${NAVY}" stroke-width="9" stroke-linejoin="round"/>` +
+    `<path d="M84 52 H100 M164 52 H196 M260 52 H276" stroke="${WHITE}" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>` +
+    `<rect x="58" y="84" width="244" height="252" rx="46" fill="url(#stone)" stroke="${NAVY}" stroke-width="10"/>` +
+    `<g clip-path="url(#bossClip)">${bricks}</g>` +
+    `<clipPath id="bossClip"><rect x="63" y="89" width="234" height="242" rx="42"/></clipPath>` +
+    `<path d="M82 112 Q110 96 150 98" fill="none" stroke="${WHITE}" stroke-opacity=".6" stroke-width="7" stroke-linecap="round"/>` +
+    // cracks
+    `<path d="M268 120 L250 150 L262 170 L246 196 M92 270 L114 252 L106 232" fill="none" stroke="${NAVY}" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+    // gem
+    `<path d="M180 92 L204 118 L180 144 L156 118 Z" fill="url(#gem)" stroke="${NAVY}" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="M172 108 L180 100" stroke="${WHITE}" stroke-width="5" stroke-linecap="round"/>` +
+    // angry brows and glowing eyes
+    `<path d="M96 166 L158 186 M264 166 L202 186" stroke="${NAVY}" stroke-width="14" stroke-linecap="round"/>` +
+    `<ellipse cx="128" cy="206" rx="26" ry="20" fill="${NAVY}"/><ellipse cx="232" cy="206" rx="26" ry="20" fill="${NAVY}"/>` +
+    `<ellipse cx="128" cy="208" rx="18" ry="13" fill="url(#eye)"/><ellipse cx="232" cy="208" rx="18" ry="13" fill="url(#eye)"/>` +
+    // mouth with stone teeth
+    `<path d="M112 262 H248 Q244 304 180 304 Q116 304 112 262 Z" fill="${NAVY}"/>` +
+    `<path d="M130 264 L142 282 L154 264 Z M206 264 L218 282 L230 264 Z M164 304 L172 288 L180 304 Z M188 304 L196 290 L204 304 Z" fill="#e8e4ff"/>`;
+  return svg(360, 360, defs, body);
+}
+
+// the button that zaps the boss: a dark base with a glowing blue lightning dome
+function bossButton() {
+  const defs =
+    rad('zapGlow', 60, 66, 60, [[0.5, '#5ac8ff', 0.6], [1, '#5ac8ff', 0]]) +
+    rad('dome', 52, 50, 46, [[0, '#ffffff'], [0.4, '#9fe9ff'], [1, '#1a7fe0']]);
+  const body =
+    `<circle cx="60" cy="66" r="58" fill="url(#zapGlow)"/>` +
+    `<rect x="14" y="84" width="92" height="28" rx="12" fill="#2a2f55" stroke="${NAVY}" stroke-width="6"/>` +
+    `<path d="M22 88 A38 38 0 0 1 98 88 Z" fill="url(#dome)" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>` +
+    `<path d="M66 50 L50 72 H62 L54 90 L74 66 H62 L70 50 Z" fill="${GOLD}" stroke="${NAVY}" stroke-width="3.5" stroke-linejoin="round"/>` +
+    `<path d="M36 74 Q40 62 52 58" fill="none" stroke="${WHITE}" stroke-opacity=".8" stroke-width="4" stroke-linecap="round"/>`;
+  return svg(120, 120, defs, body);
+}
+
+// iron bars that close the boss room until the boss falls (one tile wide, six tall)
+function bossGate() {
+  const defs = lin('bar', 0, 0, 120, 0, [[0, '#6a648f'], [0.5, '#c9c3e6'], [1, '#4b4570']]);
+  const bars = [14, 46, 78].map((x) => `<rect x="${x}" y="6" width="28" height="708" rx="10" fill="url(#bar)" stroke="${NAVY}" stroke-width="6"/>`).join('');
+  const rails = [90, 360, 630].map((y) => `<rect x="4" y="${y}" width="112" height="26" rx="8" fill="#545080" stroke="${NAVY}" stroke-width="6"/>`).join('');
+  const spikes = [28, 60, 92].map((x) => `<path d="M${x - 12} 10 L${x} -14 L${x + 12} 10 Z" fill="#c9c3e6" stroke="${NAVY}" stroke-width="5" stroke-linejoin="round"/>`).join('');
+  return svg(120, 720, defs, `<g transform="translate(0 4)">${spikes}</g>` + bars + rails);
+}
+
+// boss life: a pink heart, and its empty outline
+function heart(full) {
+  const d = 'M32 56 C14 42 4 32 4 20 C4 11 11 5 19 5 C25 5 29 8 32 13 C35 8 39 5 45 5 C53 5 60 11 60 20 C60 32 50 42 32 56 Z';
+  return () =>
+    svg(64, 64, full ? lin('heart', 0, 5, 0, 56, [[0, '#ff9fc0'], [1, PINK]]) : '',
+      full
+        ? `<path d="${d}" fill="url(#heart)" stroke="${NAVY}" stroke-width="5" stroke-linejoin="round"/><path d="M14 18 Q16 11 23 11" fill="none" stroke="${WHITE}" stroke-opacity=".8" stroke-width="4" stroke-linecap="round"/>`
+        : `<path d="${d}" fill="${NAVY}" fill-opacity=".5" stroke="${WHITE}" stroke-opacity=".6" stroke-width="4" stroke-linejoin="round"/>`);
+}
+
 // death debris: square, triangle, circle in plain white (the engine tints them)
 function debris() {
   return svg(
@@ -2073,6 +2227,7 @@ const SPRITES = [
   { file: 'objects/210.png', w: 132, h: 335, svg: () => portal(132, 335, 'ball', 'ball') },
   { file: 'objects/211.png', w: 132, h: 335, svg: () => portal(132, 335, 'ufo', 'ufo') },
   { file: 'objects/212.png', w: 132, h: 335, svg: () => portal(132, 335, 'wave', 'wave') },
+  { file: 'objects/217.png', w: 132, h: 335, svg: () => portal(132, 335, 'spider', 'spider') },
   { file: 'objects/213.png', w: 110, h: 150, svg: () => speedPortal('slow', 1) },
   { file: 'objects/214.png', w: 110, h: 150, svg: () => speedPortal('normal', 2) },
   { file: 'objects/215.png', w: 110, h: 150, svg: () => speedPortal('fast', 3) },
@@ -2084,6 +2239,13 @@ const SPRITES = [
   { file: 'ball.png', w: 120, h: 120, svg: ballBody },
   { file: 'ufo.png', w: 149, h: 88, svg: ufoBody },
   { file: 'wave.png', w: 90, h: 90, svg: waveBody },
+  { file: 'spider.png', w: 120, h: 120, svg: spiderBody },
+  { file: 'boss.png', w: 360, h: 360, svg: bossBody },
+  { file: 'bossButton.png', w: 120, h: 120, svg: bossButton },
+  { file: 'bossGate.png', w: 120, h: 720, svg: bossGate },
+  { file: 'heart.png', w: 64, h: 64, svg: heart(true) },
+  { file: 'heartEmpty.png', w: 64, h: 64, svg: heart(false) },
+  ...MODE_ART.flatMap(([name, make, w, h]) => [1, 2, 3, 4, 5].map((v) => ({ file: `modes/${name}-${v}.png`, w, h, svg: repaint(make, v) }))),
   { file: 'debris.png', w: 96, h: 32, svg: debris },
   { file: 'coinIcon.png', w: 64, h: 64, svg: coinIcon },
   { file: 'coinEmpty.png', w: 64, h: 64, svg: coinEmpty },

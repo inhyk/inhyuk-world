@@ -27,8 +27,12 @@ async function player(tag, viewport) {
   await ready(page);
   return page;
 }
-const ready = page => page.waitForFunction(() => window.render_classic_status && JSON.parse(window.render_classic_status()).ready
-  && window.classicSocial && window.classicOnline, null, {timeout: 60000});
+const ready = async page => {
+  await page.waitForFunction(() => window.render_classic_status && JSON.parse(window.render_classic_status()).ready
+    && window.classicSocial && window.classicOnline, null, {timeout: 60000});
+  // the Christmas present box opens for new players until the end of 2026
+  if (await page.locator('#gift').isVisible()) await page.click('#gift-close');
+};
 const until = (page, fn, arg) => page.waitForFunction(fn, arg, {timeout: 20000});
 const shot = async (page, name) => {
   if (shots) await page.screenshot({path: `${shots}/${name}.png`});

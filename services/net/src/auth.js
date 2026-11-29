@@ -171,7 +171,8 @@ export async function logout(request, env) {
 
 // POST /auth/delete { password }  내 계정 지우기 (앱 안에서 계정을 지울 수 있어야 한다: 앱스토어 5.1.1).
 // 비밀번호를 한 번 더 확인하고, 그 계정의 모든 것을 지운다: 로그인, 친구, 친구 요청, 차단, 1:1 대화(양쪽), 신고,
-// 모든 게임의 저장과 랭킹 기록. 되돌릴 수 없고, 닉네임은 다시 쓸 수 있게 된다.
+// 모든 게임의 저장과 랭킹 기록, 올린 온라인 맵(과 그 맵의 좋아요, 플레이 기록), 남의 맵에 누른 좋아요(좋아요 수도 1 줄인다)와
+// 플레이 기록(플레이 수는 그대로 둔다). 되돌릴 수 없고, 닉네임은 다시 쓸 수 있게 된다.
 // - 정지된 계정은 로그인(🔑)이 안 되므로 지울 수도 없다 (지우고 같은 닉네임으로 다시 만들어 정지를 피하지 못하게).
 // - 그 계정에 걸린 신고도 같이 지워지므로, 누가 언제 지웠는지와 열려 있던 신고 수를 admin_actions 에 남긴다.
 // - 비밀번호가 틀리면 401 이 아니라 403 `wrong-password` (401 은 "로그인이 풀림" 이라 클라이언트가 토큰을 버린다).
@@ -199,6 +200,10 @@ export async function deleteAccount(request, env) {
     db.prepare('DELETE FROM save_imports WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM player_stats WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM live_rooms WHERE p1 = ?1 OR p2 = ?1').bind(id),
+    db.prepare('UPDATE maps SET likes = likes - 1 WHERE id IN (SELECT map_id FROM map_likes WHERE user_id = ?1) AND user_id != ?1').bind(id),
+    db.prepare('DELETE FROM map_likes WHERE user_id = ?1 OR map_id IN (SELECT id FROM maps WHERE user_id = ?1)').bind(id),
+    db.prepare('DELETE FROM map_plays WHERE user_id = ?1 OR map_id IN (SELECT id FROM maps WHERE user_id = ?1)').bind(id),
+    db.prepare('DELETE FROM maps WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM users WHERE id = ?').bind(id),
     db.prepare("INSERT INTO admin_actions (actor, ip, action, target_id, detail, created) VALUES ('user', ?, 'self-delete', ?, ?, ?)")
       .bind(clientIp(request), id, `${user.nickname} (열려 있던 신고 ${open?.n ?? 0}건)`, now()),

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
 // NET_URL=default uses the real room server (only for one check after a deploy)
 const net = process.env.NET_URL || 'http://127.0.0.1:8787';
-const url = `${base}/play/dash-overdrive/classic/index.html${net === 'default' ? '' : `?net=${net}`}`;
+const url = `${base}/play/dash-overdrive/classic/index.html?full=1${net === 'default' ? '' : `&net=${net}`}`;
 const browser = await chromium.launch({headless: true});
 const errors = [];
 async function player(skin) {
@@ -17,6 +17,8 @@ async function player(skin) {
   await page.addInitScript(s => localStorage.setItem('dash-classic:1', String(s)), skin);
   await page.goto(url);
   await page.waitForFunction(() => window.render_classic_status && JSON.parse(window.render_classic_status()).ready && window.classicOnline, null, {timeout: 60000});
+  // the Christmas present box opens for new players until the end of 2026
+  if (await page.locator('#gift').isVisible()) await page.click('#gift-close');
   return page;
 }
 const a = await player(0);
@@ -67,8 +69,8 @@ await c.waitForFunction(() => document.querySelectorAll('#online-players li').le
 await c.evaluate(() => { Module._classic_set_creator(1); Module._classic_set_hitboxes(0); });
 await c.selectOption('#online-level', 'custom');
 await c.click('#online-go');
-for (const page of [c, d]) await page.waitForFunction(() => JSON.parse(window.render_classic_status()).state === 2 && JSON.parse(window.render_classic_status()).level === 111, null, {timeout: 20000});
-const sameMap = await d.evaluate(() => new TextDecoder().decode(FS.readFile('/res/leveldata/110.level')));
+for (const page of [c, d]) await page.waitForFunction(() => JSON.parse(window.render_classic_status()).state === 2 && JSON.parse(window.render_classic_status()).level === 112, null, {timeout: 20000});
+const sameMap = await d.evaluate(() => new TextDecoder().decode(FS.readFile('/res/leveldata/111.level')));
 assert.match(sameMap, /1,8,2,765,3,15/, 'the friend got the host map');
 // the friend runs into the first spike and then watches the host
 await d.waitForFunction(() => !document.getElementById('watch').hidden, null, {timeout: 20000});

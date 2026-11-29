@@ -12,7 +12,8 @@ enum class Gamemode {
     SHIP,
     BALL,
     UFO,
-    WAVE
+    WAVE,
+    SPIDER
 };
 
 // Speed gates: 1 arrow slow, 2 normal, 3 fast, 4 very fast.
@@ -105,7 +106,13 @@ public:
     void render() const;
     // Draws a body for the given mode with its top-left corner at (x, y) on
     // screen; friends' ghosts in an online race use it too.
-    void renderBody(Gamemode mode, int skin, float x, float y, float rotation, int gravity, Uint8 alpha) const;
+    void renderBody(Gamemode mode, int skin, float x, float y, float rotation, int gravity, Uint8 alpha, int variant = 0) const;
+    // Mode skins (the designer: "UFO, 웨이브 같은 것도 스킨을 고를 수 있게 해줘"): a colour for
+    // each vehicle, saved in Storage::MODE_SKIN + mode.
+    static constexpr int MODE_COUNT = 6;
+    static constexpr int MODE_VARIANTS = 6;
+    void setModeSkin(int mode, int variant);
+    inline int getModeSkin(int mode) const { return mode > 0 && mode < MODE_COUNT ? m_ModeSkins[mode] : 0; }
     Gamemode getGamemode() const;
     inline int getSpeed() const { return m_Speed; }
     inline float getSpeedMultiplier() const { return SPEED_MULTIPLIERS[m_Speed]; }
@@ -130,6 +137,16 @@ private:
     SDL_Texture *m_BallTexture;
     SDL_Texture *m_UfoTexture;
     SDL_Texture *m_WaveTexture;
+    SDL_Texture *m_SpiderTexture = nullptr;
+    // [mode][variant]; variant 0 is the picture above
+    SDL_Texture *m_ModeTextures[MODE_COUNT][MODE_VARIANTS] = {};
+    int m_ModeSkins[MODE_COUNT] = {};
+    // spider: a flash of light along the jump to the other side
+    float m_SpiderFlashTime = 0;
+    float m_SpiderFlashX = 0;
+    float m_SpiderFlashFrom = 0;
+    float m_SpiderFlashTo = 0;
+    void spiderJump();
     SDL_Texture *m_CheckpointTexture;
     Mix_Chunk *m_DeathSound;
     Mix_Chunk *m_CoinSound;

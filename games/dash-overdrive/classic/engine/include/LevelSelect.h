@@ -34,8 +34,13 @@ public:
     int getTowerKeys() const;
     // keys still needed for the key door in front of a tower floor
     int keysNeeded(int level) const;
+    // seconds the clock door in front of 10F still waits (it starts when 9F is first cleared)
+    int towerClockLeft() const;
     // a secret level without enough coins, or a tower floor not reached yet
     bool isLocked(int level) const;
+    float m_ClockRefresh = 0;
+    // the lock text again (after logging in or out)
+    inline void refreshLock() { updateCoinTextures(); }
     void setBestPracticePercentage(int value);
     inline SDL_Texture *getLevelNameTexture() const { return m_LevelNameTexture; }
     inline static LevelSelect &get() { return m_LevelSelect; }

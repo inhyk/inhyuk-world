@@ -36,6 +36,8 @@ public:
     void render() const;
     inline int getFurthestX() const { return m_FurthestX; }
     inline int getCoinCount() const { return m_CoinCount; }
+    // left edge of the boss room (object 230), or -1
+    inline float getBossX() const { return m_BossX; }
 
 private:
     Game *m_Game;
@@ -46,6 +48,7 @@ private:
     SDL_Color m_InitialBackgroundColor;
     SDL_Color m_InitialGroundColor;
     int m_FurthestX = 0;
+    float m_BossX = -1;
     int m_CoinCount = 0;
 
     void initBlocks();

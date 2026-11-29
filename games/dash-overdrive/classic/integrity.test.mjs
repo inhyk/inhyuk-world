@@ -29,7 +29,7 @@ function levelSeconds(level) {
 }
 
 test('a hundred built levels and ten tower floors use only objects the engine knows', () => {
-  assert.equal(LEVELS.length, 110);
+  assert.equal(LEVELS.length, 111);
   for (let index = 0; index < LEVELS.length; index++) {
     const text = readFileSync(new URL(`leveldata/${index}.level`, res), 'utf8');
     const ids = text.split(';').slice(1).filter(Boolean).map(row => Number(row.split(',')[1]));

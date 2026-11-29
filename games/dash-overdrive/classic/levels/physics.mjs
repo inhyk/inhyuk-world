@@ -32,7 +32,7 @@ const UFO_MAX_RISE = f(60);
 const UFO_MAX_FALL = f(30);
 const WAVE_INSET = TILE / 3;
 // Gamemode numbers in the engine (sim_mode, online "m")
-export const MODES = ['cube', 'ship', 'ball', 'ufo', 'wave'];
+export const MODES = ['cube', 'ship', 'ball', 'ufo', 'wave', 'spider'];
 
 export const SPEED_PER_FRAME = X_VELOCITY;
 export const speedOf = player => X_VELOCITIES[player.speed];
@@ -79,6 +79,10 @@ export const OBJECTS = {
   214: {type: 'speed', speed: 1, hitbox: [5, -60, 100, 270], w: 110, h: 150},
   215: {type: 'speed', speed: 2, hitbox: [5, -60, 100, 270], w: 110, h: 150},
   216: {type: 'speed', speed: 3, hitbox: [5, -60, 100, 270], w: 110, h: 150},
+  // spider portal (plan 4; only the map maker has it, the built levels do not use it)
+  217: {type: 'spiderPortal', hitbox: [-4, -4, 136, 344], w: 132, h: 335},
+  // the boss room's left edge on the tower's top floor (engine Boss::MARKER_ID): no hitbox
+  230: {type: 'deco', w: 120, h: 120},
   220: {type: 'pinkOrb', hitbox: [-12, -12, 144, 144], w: 120, h: 120},
   221: {type: 'blueOrb', hitbox: [-12, -12, 144, 144], w: 120, h: 120},
   222: {type: 'pinkPad', hitbox: [-10, 0, 100, 16], w: 100, h: 16},
@@ -206,7 +210,30 @@ function setBounds(player, portal) {
   player.hasBounds = true;
 }
 
-function updatePhysics(player, dt, clicked, released) {
+// Player::spiderJump: straight to the nearest surface the other way (a block's
+// bottom above, a block's top below, else the edge of the lane), gravity turned over.
+function spiderJump(player, level) {
+  let target = player.gravity === 1
+    ? (player.hasBounds ? player.boundsTop : -100000)
+    : (player.hasBounds ? f(player.boundsBottom - TILE) : f(FLOOR_Y - TILE));
+  const collidables = level.collidables;
+  for (let i = firstCollidableFrom(collidables, f(player.x - LOOK_BEHIND)); i < collidables.length; i++) {
+    const object = collidables[i];
+    if (object.type !== 'block') continue;
+    const box = object.hitbox;
+    if (box.x >= f(player.x + TILE)) break;
+    if (f(box.x + box.w) <= player.x) continue;
+    if (player.gravity === 1 && f(box.y + box.h) <= f(player.y + 1)) target = Math.max(target, f(box.y + box.h));
+    else if (player.gravity === -1 && box.y >= f(f(player.y + TILE) - 1)) target = Math.min(target, f(box.y - TILE));
+  }
+  player.y = target;
+  player.posY = target;
+  player.gravity = -player.gravity;
+  player.vy = 0;
+  player.grounded = true;
+}
+
+function updatePhysics(player, dt, clicked, released, level) {
   const g = player.gravity;
   const xVelocity = speedOf(player);
   if (player.mode === 'cube') {
@@ -236,6 +263,15 @@ function updatePhysics(player, dt, clicked, released) {
       player.gravity = -player.gravity;
       player.vy = f(BALL_FLIP_SPEED * player.gravity);
       player.grounded = false;
+    }
+    player.vy = f(player.vy + f(f(BALL_GRAVITY * player.gravity) * dt));
+    player.vy = Math.min(Math.max(player.vy, -BALL_MAX_SPEED), BALL_MAX_SPEED);
+  } else if (player.mode === 'spider') {
+    if (clicked) player.buffered = true;
+    else if (released) player.buffered = false;
+    if (player.grounded && player.buffered) {
+      player.buffered = false;
+      spiderJump(player, level);
     }
     player.vy = f(player.vy + f(f(BALL_GRAVITY * player.gravity) * dt));
     player.vy = Math.min(Math.max(player.vy, -BALL_MAX_SPEED), BALL_MAX_SPEED);
@@ -397,7 +433,7 @@ function collideWithObject(player, object) {
       if (overlaps(wave ? inner(player) : {x: player.x, y: player.y, w: TILE, h: TILE}, hitbox)) die(player);
       break;
     case 'block':
-      if (player.mode === 'cube' || player.mode === 'ball') collideCubeWithBlock(player, hitbox);
+      if (player.mode === 'cube' || player.mode === 'ball' || player.mode === 'spider') collideCubeWithBlock(player, hitbox);
       else if (wave) collideWaveWithBlock(player, hitbox);
       else collideShipWithBlock(player, hitbox);
       break;
@@ -420,7 +456,7 @@ function collideWithObject(player, object) {
         player.vy = f((object.type === 'orb' ? JUMP : PINK_ORB_JUMP) * player.gravity);
         player.grounded = false;
         player.pressed.push(object.index);
-        if (player.mode === 'ball') player.buffered = false;
+        if (player.mode === 'ball' || player.mode === 'spider') player.buffered = false;
       }
       break;
     case 'blueOrb':
@@ -428,7 +464,7 @@ function collideWithObject(player, object) {
         player.pressed.push(object.index);
         setGravity(player, -player.gravity, object);
         player.vy = f(BLUE_ORB_PUSH * player.gravity);
-        if (player.mode === 'ball') player.buffered = false;
+        if (player.mode === 'ball' || player.mode === 'spider') player.buffered = false;
       }
       break;
     case 'upsidePortal':
@@ -450,6 +486,15 @@ function collideWithObject(player, object) {
       if (player.mode !== 'ball') {
         player.vy = 0; // a portal starts the new mode fresh
         player.mode = 'ball';
+        player.grounded = false;
+        player.buffered = false;
+      }
+      setBounds(player, object);
+      break;
+    case 'spiderPortal':
+      if (player.mode !== 'spider') {
+        player.vy = 0; // a portal starts the new mode fresh
+        player.mode = 'spider';
         player.grounded = false;
         player.buffered = false;
       }
@@ -487,7 +532,7 @@ function handleCollisions(player, level) {
     const object = collidables[i];
     const hitbox = object.hitbox;
     if (hitbox.x >= f(player.x + TILE)) break;
-    const probe = object.type === 'block' && (player.mode === 'cube' || player.mode === 'ball')
+    const probe = object.type === 'block' && (player.mode === 'cube' || player.mode === 'ball' || player.mode === 'spider')
       ? {x: player.x, y: f(player.y - CONTACT_REACH), w: TILE, h: TILE + 2 * CONTACT_REACH}
       : {x: player.x, y: player.y, w: TILE, h: TILE};
     if (overlaps(probe, hitbox)) {
@@ -506,7 +551,7 @@ export function step(player, level, held, dt) {
   const released = player.held && !held;
   player.held = held;
   if (player.dead) return 1;
-  updatePhysics(player, dt, clicked, released);
+  updatePhysics(player, dt, clicked, released, level);
   handleCollisions(player, level);
   if (player.dead) return 1;
   if (player.posY < MIN_Y) {
@@ -515,7 +560,7 @@ export function step(player, level, held, dt) {
   }
   // cube and ship clicks wait for an orb until landing, the ball's until let go,
   // UFO and wave clicks only count on their own frame
-  if (player.mode === 'ufo' || player.mode === 'wave' || (player.grounded && player.mode !== 'ball')) player.buffered = false;
+  if (player.mode === 'ufo' || player.mode === 'wave' || (player.grounded && player.mode !== 'ball' && player.mode !== 'spider')) player.buffered = false;
   player.prevY = player.posY;
   if (player.posX > level.furthestX) return 2;
   return 0;

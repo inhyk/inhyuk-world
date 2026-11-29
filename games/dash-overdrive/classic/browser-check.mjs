@@ -19,7 +19,8 @@ async function open(viewport, query = '', touch = false) {
   const context = await browser.newContext({viewport, hasTouch: touch, isMobile: touch});
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`${page_}${query}`);
+  // the whole game on this computer (the lite one is checked on its own below)
+  await page.goto(`${page_}${query ? `${query}&full=1` : '?full=1'}`);
   await page.waitForFunction(() => window.render_classic_status && JSON.parse(window.render_classic_status()).ready, null, {timeout: 60000});
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll');
   // the Christmas present box opens for every new player until the end of 2026; close it
@@ -44,7 +45,10 @@ try {
     await tap(page, 'Space');
     await page.waitForFunction(() => JSON.parse(window.render_classic_status()).state === 2);
     assert.equal((await status(page)).level, 1);
-    await page.waitForTimeout(2000);
+    // "1, 2, 3" first (2 seconds), then the cube runs
+    await page.waitForTimeout(700);
+    assert.equal((await status(page)).percent, 0, 'still counting 1, 2, 3');
+    await page.waitForTimeout(2300);
     assert.ok((await status(page)).percent > 0, 'the cube runs');
     await tap(page, 'Escape');
     await page.waitForTimeout(200);
@@ -93,7 +97,7 @@ try {
     assert.match(text, /^kS29,1_\d+_2_\d+_3_\d+,kS30,/);
     assert.equal(text.split(';').filter(row => row.startsWith('1,1,')).length, 2);
     await page.click('#editor-test');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     await page.evaluate(() => Module._classic_go_title());
     await page.waitForFunction(() => JSON.parse(window.render_classic_status()).editor);
     // no height limit: place a block high up
@@ -157,7 +161,7 @@ try {
     assert.deepEqual(await page.evaluate(() => window.classicEditor.map().cells.map(([c, r, id]) => `${c},${r},${id}`).sort()), newMap, 'share code keeps the new objects');
     // play it (creator mode so nothing stops the run) and watch the speed, mode and gravity change
     await page.click('#editor-test');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     await page.evaluate(() => { Module._classic_set_creator(1); Module._classic_set_hitboxes(0); });
     const seen = await page.evaluate(() => new Promise(resolve => {
       const result = {modes: new Set(), speeds: new Set(), gravities: new Set()};
@@ -223,7 +227,7 @@ try {
     await page.mouse.move(grid.x + (20 - 14 + 0.5) * cell, grid.y + (10 - 3 + 0.5) * cell);
     await page.waitForTimeout(100);
     await page.keyboard.press('KeyV');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     const start = await page.evaluate(() => ({x: Module._sim_x(), y: Module._sim_y(), mode: Module._sim_mode(), speed: Module._sim_speed()}));
     assert.ok(Math.abs(start.x - 20 * 120) < 130, `starts at column 20 (x ${start.x})`);
     assert.equal(start.mode, 1, 'the ship portal before it is taken');
@@ -239,11 +243,66 @@ try {
     await page.waitForFunction(() => JSON.parse(window.render_classic_status()).editor);
     // the usual ▶ button starts at the beginning again
     await page.click('#editor-test');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     const usual = await page.evaluate(() => ({x: Module._sim_x(), mode: Module._sim_mode()}));
     assert.ok(usual.x < 0, `usual start (x ${usual.x})`);
     assert.equal(usual.mode, 0);
     console.log(`map maker V start passed (x ${Math.round(start.x)}, ship, fast; back at x ${Math.round(again.x)} after dying)`);
+    await context.close();
+  }
+  {
+    // the lite game: no login, levels 1-19 only, no tower, no map maker
+    const context = await browser.newContext({viewport: {width: 1280, height: 800}});
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(page_);
+    await page.waitForFunction(() => window.render_classic_status && JSON.parse(window.render_classic_status()).ready, null, {timeout: 60000});
+    if (await page.locator('#gift').isVisible()) await page.click('#gift-close');
+    assert.equal(await page.evaluate(() => document.body.classList.contains('lite')), true);
+    await page.click('#select');
+    assert.match(await page.locator('[data-level="20"] em').textContent(), /로그인하면 열려/);
+    assert.match(await page.locator('[data-level="19"] em').textContent(), /코인|아직|최고|클리어/);
+    await page.evaluate(() => window.classicStartLevel(19));
+    await page.waitForTimeout(300);
+    assert.notEqual((await status(page)).level, 20, 'level 20 does not start');
+    await page.evaluate(() => window.classicTower.open());
+    assert.equal(await page.locator('#tower').isVisible(), false, 'no tower');
+    await page.evaluate(() => Module.classicOpenEditor());
+    assert.equal((await status(page)).editor, false, 'no map maker');
+    // level 15 (16-19 are secret levels that also need coins)
+    await page.evaluate(() => window.classicStartLevel(14));
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 15);
+    console.log('lite game passed (levels 1-19, tower and map maker wait for a login)');
+
+    // vehicle colours
+    await page.evaluate(() => Module._classic_go_title());
+    await page.evaluate(() => window.classicModes.open());
+    await page.click('#modes-tabs button:has-text("UFO")');
+    await page.click('#modes-list button[data-variant="2"]');
+    assert.equal(await page.evaluate(() => Module._classic_mode_skin(3)), 2, 'grape UFO');
+    assert.equal(await page.evaluate(() => localStorage.getItem('dash-classic:13')), '2');
+    console.log('vehicle colours passed');
+    await context.close();
+  }
+  {
+    // the spider: a tap jumps it to the ceiling of its lane
+    const {page, context} = await open({width: 1280, height: 800});
+    await page.evaluate(() => {
+      localStorage.setItem('dash-classic:editor-6', JSON.stringify({cells: [[5, 0, 217]], song: 2, colors: 0}));
+      window.classicEditor.switchSlot(6);
+      window.classicEditor.open();
+      document.getElementById('editor-test').click();
+    });
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
+    await page.waitForFunction(() => Module._sim_mode() === 5, null, {timeout: 15000});
+    await page.waitForTimeout(300);
+    const floor = await page.evaluate(() => Module._sim_y());
+    await tap(page, 'Space');
+    await page.waitForTimeout(150);
+    const top = await page.evaluate(() => ({y: Module._sim_y(), gravity: Module._sim_gravity()}));
+    assert.equal(top.gravity, -1, 'upside down');
+    assert.ok(top.y < floor - 600, `jumped to the ceiling (${floor} -> ${top.y})`);
+    console.log(`spider passed (y ${Math.round(floor)} -> ${Math.round(top.y)})`);
     await context.close();
   }
   for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}]) {

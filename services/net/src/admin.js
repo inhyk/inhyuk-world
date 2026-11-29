@@ -5,6 +5,7 @@ import { json, now, userId, clientIp, readText, HttpError } from './http.js';
 import { hitStatements, sameText } from './auth.js';
 import { lobby } from './social.js';
 import { GAME_RE, WORLD_RE, worldOpen, listedWorlds, worldStub } from './rooms.js';
+import { mapSummary } from './maps.js';
 
 export const PASSWORD_MIN = 12;
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -186,6 +187,48 @@ export async function handleAdmin(request, env, parts) {
     return respond(removed === undefined ? { ok: true } : { ok: true, removed });
   }
 
+  // ---- 온라인 맵: 신고된 맵 보기와 숨기기 ----
+  // GET /admin/api/maps/:id → { map: { id, game, number, maker, blocks, song, colors, plays, likes, created, hidden, cells } }
+  m = /^maps\/(\d+)$/.exec(path);
+  if (request.method === 'GET' && m) {
+    const row = await db.prepare(`
+      SELECT m.*, u.nickname, u.suspended_at FROM maps m JOIN users u ON u.id = m.user_id WHERE m.id = ?`).bind(Number(m[1])).first();
+    if (!row) return respond({ error: 'not-found' }, 404);
+    return respond({
+      map: {
+        id: row.id, game: row.game, number: row.number, maker: { id: row.user_id, nickname: row.nickname, suspended: !!row.suspended_at },
+        blocks: row.blocks, song: row.song, colors: row.colors, plays: row.plays, likes: row.likes, created: row.created,
+        hidden: row.hidden_at !== null, hiddenAt: row.hidden_at, cells: JSON.parse(row.data).cells,
+      },
+    });
+  }
+
+  // POST /admin/api/maps/:id/hide { reason } → { ok }  목록과 받기에서 빼고, 그 맵의 열린 신고를 '정지함(actioned)' 으로 닫는다.
+  // POST /admin/api/maps/:id/unhide → { ok }
+  m = /^maps\/(\d+)\/(hide|unhide)$/.exec(path);
+  if (request.method === 'POST' && m) {
+    const map = await mapSummary(env, Number(m[1]));
+    if (!map) return respond({ error: 'not-found' }, 404);
+    let body = {};
+    try { body = await request.json(); } catch { /* 이유 없음 */ }
+    const reason = String(body?.reason ?? '').slice(0, 200);
+    const detail = `${map.game} #${map.number} (맵 ${map.id})${reason ? ` ${reason}` : ''}`;
+    const t = now();
+    const log = db.prepare('INSERT INTO admin_actions (actor, ip, action, target_id, detail, created) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(ACTOR, ip, `${m[2]}-map`, map.user_id, detail, t);
+    if (m[2] === 'hide') {
+      await db.batch([
+        db.prepare('UPDATE maps SET hidden_at = ? WHERE id = ?').bind(t, map.id),
+        db.prepare(`UPDATE reports SET status = 'actioned', resolved_at = ?, resolved_by = ?
+          WHERE status = 'open' AND json_extract(context, '$.kind') = 'map' AND json_extract(context, '$.map') = ?`).bind(t, ACTOR, map.id),
+        log,
+      ]);
+    } else {
+      await db.batch([db.prepare('UPDATE maps SET hidden_at = NULL WHERE id = ?').bind(map.id), log]);
+    }
+    return respond({ ok: true });
+  }
+
   // ---- 같이 쓰는 세계: 칸 보기와 치우기 ----
   if (request.method === 'GET' && path === 'worlds') {
     const worlds = [];
@@ -272,6 +315,7 @@ const PAGE = `<!doctype html>
   .target { color: #b00020; font-weight: 600; }
   button.danger { border-color: #b00020; color: #b00020; }
   table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #eee; padding: 6px; text-align: left; }
+  canvas.map { display: block; max-width: 100%; background: #10131c; border-radius: 6px; margin: 8px 0; image-rendering: pixelated; }
 </style></head>
 <body>
 <h1>net 관리</h1>
@@ -343,6 +387,29 @@ async function unsuspend(user) {
   if (!confirm(user.nickname + ' 계정 정지를 풀까요?')) return;
   await api('users/' + user.id + '/unsuspend', {}); load();
 }
+// 온라인 맵을 그림으로 그린다 (칸 하나 = 3px, 아래가 0번 줄). 블록 번호마다 색이 다르다.
+function drawMap(cells) {
+  const S = 3, W = 400, H = 40;
+  const canvas = el('canvas', undefined, 'map'); canvas.width = W * S; canvas.height = H * S;
+  const g = canvas.getContext('2d');
+  for (const [c, r, id] of cells) { g.fillStyle = 'hsl(' + (id * 47 % 360) + ' 80% 60%)'; g.fillRect(c * S, (H - 1 - r) * S, S, S); }
+  return canvas;
+}
+async function showMap(id, box) {
+  box.textContent = '';
+  let data;
+  try { data = await api('maps/' + id); } catch { box.append(el('div', '맵을 찾을 수 없어요 (만든 사람이 지웠을 수 있어요).', 'meta')); return; }
+  const mp = data.map;
+  box.append(el('div', mp.game + ' ' + mp.maker.nickname + '(' + mp.maker.id + ') 님의 맵 #' + mp.number + '  블록 ' + mp.blocks + '개, 노래 ' + (mp.song + 1) + ', 플레이 ' + mp.plays + ', 좋아요 ' + mp.likes + '  ' + when(mp.created) + (mp.hidden ? '  (숨김)' : ''), 'meta'));
+  box.append(drawMap(mp.cells));
+  const b = mp.hidden ? el('button', '숨김 풀기') : el('button', '맵 숨기기', 'danger');
+  b.onclick = async () => {
+    if (mp.hidden) { if (!confirm('맵 #' + mp.number + ' 을 다시 보이게 할까요?')) return; await api('maps/' + mp.id + '/unhide', {}); }
+    else { const reason = prompt('맵 #' + mp.number + ' 을 목록에서 숨길까요? 이유:', '나쁜 그림'); if (reason === null) return; await api('maps/' + mp.id + '/hide', { reason }); }
+    load();
+  };
+  box.append(b);
+}
 function lines(list, targetId) {
   const box = el('div', undefined, 'lines');
   if (!list.length) box.append(el('div', '(기록 없음)'));
@@ -360,12 +427,20 @@ async function load() {
   if (!data.reports.length) root.append(el('p', '신고가 없어요.'));
   for (const r of data.reports) {
     const card = el('div', undefined, 'card');
-    card.append(el('div', '#' + r.id + '  ' + when(r.created) + '  (' + r.context.kind + (r.context.room ? ' ' + r.context.game + '/' + r.context.room : r.context.world ? ' ' + r.context.game + '/' + r.context.world : '') + ')', 'meta'));
+    card.append(el('div', '#' + r.id + '  ' + when(r.created) + '  (' + r.context.kind + (r.context.room ? ' ' + r.context.game + '/' + r.context.room : r.context.world ? ' ' + r.context.game + '/' + r.context.world : r.context.map ? ' ' + r.context.game + ' 맵 ' + r.context.map : '') + ')', 'meta'));
     card.append(el('div', r.reporter.nickname + '(' + r.reporter.id + ') 님이 ' + r.target.nickname + '(' + r.target.id + ') 님을 신고' + (r.target.suspended ? ' (정지됨)' : '')));
     if (r.reason) card.append(el('div', '이유: ' + r.reason));
     const ev = r.evidence || {};
-    card.append(el('div', '서버가 모은 기록' + (ev.error ? ' (' + ev.error + ')' : ''), 'meta'));
-    card.append(lines(ev.messages || ev.lines || [], r.target.id));
+    if (r.context.kind === 'map') {
+      const em = ev.map || {};
+      card.append(el('div', '신고할 때 맵: #' + em.number + ', 블록 ' + em.blocks + '개, 플레이 ' + em.plays + ', 좋아요 ' + em.likes, 'meta'));
+      const box = el('div');
+      const view = el('button', '맵 보기'); view.onclick = () => showMap(r.context.map, box);
+      card.append(view, box);
+    } else {
+      card.append(el('div', '서버가 모은 기록' + (ev.error ? ' (' + ev.error + ')' : ''), 'meta'));
+      card.append(lines(ev.messages || ev.lines || [], r.target.id));
+    }
     if (r.clientMessages && r.clientMessages.length) {
       card.append(el('div', '신고한 사람이 보낸 기록', 'meta'));
       card.append(lines(r.clientMessages.map(m => typeof m === 'string' ? { text: m } : m), r.target.id));
