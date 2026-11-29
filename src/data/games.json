@@ -1,5 +1,29 @@
 [
   {
+    "slug": "binggeul",
+    "title": "빙글이: 비 오는 날의 결투",
+    "description": "둥근 물웅덩이에서 우산 꼬마 빙글이와 한판! 빗방울을 피하고 물총으로 이기거나, 같이 놀아서 친구가 되세요.",
+    "longDescription": "비 오는 날 놀이터, 둥근 물웅덩이에서 종이배 배동이가 노란 우비의 장난꾸러기 빙글이와 결투하는 보스전이에요. 빙글이 차례에는 빙글빙글 우산비, 우산 부채 튕기기, 왕방울 쿵, 물결 고리, 장화 첨벙 점프, 우산 부메랑을 피하고, 2막에서는 큰 팽이에 올라탄 빙글이의 팽이 돌진, 소용돌이 길, 빗줄기 바퀴, 번쩍번쩍 번개, 마지막 장마 대소동을 피해요. 모든 공격은 그림자나 점선으로 먼저 알려 주고, 아슬아슬하게 스치면 아슬 점수가 올라요. 내 차례에는 그림 카드 세 장 중 하나를 골라요. 물총 쏘기는 줄어드는 원이 과녁에 겹칠 때 누르는 타이밍 놀이, 같이 놀기는 우산 칭찬하기나 수수께끼 내기로 빙글이를 웃기는 것, 간식은 붕어빵과 코코아와 별사탕이에요. 빙글이 기운을 다 빼면 이겼다 결말, 웃음을 가득 채우면 친구가 됐다 결말을 볼 수 있어요. 쉬움, 보통, 매움 세 난이도와 난이도별 기록, 직접 지은 왈츠 음악, 키보드와 터치 조이스틱을 지원해요. 그림과 소리는 모두 코드로 직접 만들었어요.",
+    "emoji": "☔",
+    "thumbnail": "/images/games/binggeul-thumb.png",
+    "screenshots": [
+      "/images/games/binggeul-thumb.png",
+      "/images/games/binggeul-1.png",
+      "/images/games/binggeul-2.png"
+    ],
+    "techStack": [
+      "JavaScript",
+      "Canvas 2D",
+      "Web Audio"
+    ],
+    "category": "액션",
+    "playUrl": "/play/binggeul",
+    "createdAt": "2026-11",
+    "featured": true,
+    "order": 109,
+    "githubUrl": "https://github.com/inhyk/inhyuk-world/tree/main/public/play/binggeul"
+  },
+  {
     "slug": "moamon",
     "title": "모아몬 탐험대 · 걸어서 모으는 몬스터",
     "description": "마을을 걸으며 몬스터 34마리를 찾고, 방울을 던져 잡고, 키워서 도장에 도전하는 3D 수집 모험.",
