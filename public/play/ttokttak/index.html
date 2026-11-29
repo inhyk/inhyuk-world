@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1230">
+  <title>똑딱 경: 한밤의 시계탑</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d9a441' stroke='%231d1838' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='%23f8efd6'/%3E%3Cpath d='M16 16V8M16 16l5 3' stroke='%231d1838' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <a class="back" href="/games" target="_top">← 게임 목록</a>
+      <h1>똑딱 경 <span>한밤의 시계탑</span></h1>
+      <div class="tools">
+        <button id="pause" type="button">잠깐 쉬기</button>
+        <button id="sound" type="button" aria-pressed="false">소리 켜기</button>
+      </div>
+    </header>
+    <section class="stage">
+      <div class="pad pad-left">
+        <div id="stick" class="stick" aria-label="움직이기 조이스틱. 끌어서 째깍이를 움직여요."><div class="knob"></div></div>
+      </div>
+      <div class="screen">
+        <canvas id="game" width="800" height="640" tabindex="0" aria-label="똑딱 경 결투 화면. 방향키로 째깍이를 움직이고 Z로 고르고 X로 취소, Shift로 태엽을 감아요."></canvas>
+      </div>
+      <div class="pad pad-right">
+        <button class="btn wind" data-key="ShiftLeft" type="button">태엽<small>Shift</small></button>
+        <button class="btn cancel" data-key="KeyX" type="button">취소<small>X</small></button>
+        <button class="btn ok" data-key="KeyZ" type="button">확인<small>Z</small></button>
+      </div>
+    </section>
+    <p id="message" class="status" role="status" aria-live="polite">난이도를 고르고 Z 로 시작해요.</p>
+    <section class="help" aria-label="조작 안내">
+      <span><kbd>방향키</kbd><kbd>WASD</kbd> 움직이기</span>
+      <span><kbd>Z</kbd><kbd>Enter</kbd><kbd>Space</kbd> 확인</span>
+      <span><kbd>X</kbd> 취소</span>
+      <span><kbd>Shift</kbd> 태엽 감기 (시간 느리게)</span>
+      <span><kbd>Esc</kbd><kbd>P</kbd> 잠깐 쉬기</span>
+      <span><kbd>M</kbd> 소리 켜고 끄기</span>
+    </section>
+  </main>
+  <script type="module" src="./game.mjs"></script>
+</body>
+</html>
