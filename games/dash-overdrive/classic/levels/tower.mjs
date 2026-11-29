@@ -303,6 +303,21 @@ export class Floor {
     this.col = p + 6;
   }
 
+  // The boss room on top of the tower (the designer's plan 4: "마지막(더 타워)에서 보스도
+  // 나오게 해줘"): object 230 marks its left edge, then sixteen tiles of floor and the
+  // gate (engine Boss::ROOM_TILES). The robot fights the boss, then walks out.
+  bossRoom() {
+    while (this.h > 0) this.stepDown();
+    this.walk(2);
+    const start = this.col;
+    this.extra.push({id: 230, x: gx(start), y: gy(0)});
+    this.steps.push({dir: 1, until: {x: start + 2.6, grounded: true, h: 0}});
+    this.steps.push({dir: 0, boss: true, until: {boss: true}});
+    this.col = start + 16;
+    this.steps.push({dir: 1, until: {x: this.col + 2, grounded: true, h: 0}});
+    this.col += 5;
+  }
+
   text() {
     const hue = (24 + this.floor * 28) % 360;
     const color = ([r, g, b]) => `1_${r}_2_${g}_3_${b}`;
@@ -321,14 +336,15 @@ export class Floor {
 // of the sky stairs, a ring and a spike jump.
 const PATTERNS = [
   // name, weight, first floor (0 = 1F)
-  ['spikes', 3, 0], ['pillars', 2, 0], ['stairs', 2, 0], ['ring', 2, 1], ['tunnel', 2, 1],
-  ['padWall', 2, 1], ['skyStairs', 2, 2], ['backtrack', 1, 2], ['ringChain', 2, 3],
+  // every pattern from the first floor on (the designer's plan 4: "더 타워가 너~~~무 쉬워 더 어렵게")
+  ['spikes', 3, 0], ['pillars', 3, 0], ['stairs', 1, 0], ['ring', 2, 0], ['tunnel', 3, 0],
+  ['padWall', 2, 0], ['skyStairs', 3, 0], ['backtrack', 1, 1], ['ringChain', 3, 0],
 ];
 export function buildFloor(floor, seed) {
   const random = mulberry32(seed);
   const f = new Floor(floor, random);
   const pool = PATTERNS.filter(([, , from]) => floor >= from);
-  const count = 6 + floor;
+  const count = 10 + Math.round(floor * 1.6);
   const pieces = [];
   // the floor shows at least four different patterns (or all it has)
   const kinds = pool.map(([name]) => name);
@@ -336,7 +352,7 @@ export function buildFloor(floor, seed) {
     const j = Math.floor(random() * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
   }
-  pieces.push(...kinds.slice(0, Math.min(kinds.length, 4 + Math.floor(floor / 3))));
+  pieces.push(...kinds.slice(0, Math.min(kinds.length, 6 + Math.floor(floor / 3))));
   while (pieces.length < count) {
     const options = pool.filter(([name]) => name !== pieces.at(-1) && !(name === 'backtrack' && pieces.includes('backtrack')));
     let total = 0;
@@ -367,8 +383,9 @@ export function buildFloor(floor, seed) {
     const index = pieces.indexOf(name);
     if (index >= 0 && keyed.size < 2 && name !== 'ringChain') keyed.add(index);
   }
-  const climbLevels = floor < 2 ? 2 : floor < 6 ? 4 : 6;
-  const run = Math.max(1, 3 - Math.floor(floor / 4));
+  const climbLevels = floor < 3 ? 4 : 6;
+  // no resting floor between the patterns
+  const run = 1;
   f.walk(4);
   f.stepOwner = [];
   for (const [index, piece] of pieces.entries()) {
@@ -377,30 +394,34 @@ export function buildFloor(floor, seed) {
       while (f.h > 0) f.stepDown();
       f.climb(climbLevels);
     } else if (piece === 'spikes') {
-      f.spikes(floor < 3 ? 1 : f.range(1, 2), key);
+      f.spikes(floor < 1 ? f.range(1, 2) : 2, key);
     } else if (piece === 'pillars') {
-      f.pillars(2 + Math.floor(floor / 3) + f.range(0, 1));
+      f.pillars(3 + Math.floor(floor / 2) + f.range(0, 1));
     } else if (piece === 'ring') {
-      f.ringBridge(floor < 5 ? 4 : 5, key);
+      f.ringBridge(5, key);
     } else if (piece === 'stairs') {
       f.stairs(f.range(2, 3), f.h < 2);
     } else if (piece === 'tunnel') {
-      f.spikeTunnel(4 + Math.floor(floor / 2));
+      f.spikeTunnel(6 + floor);
     } else if (piece === 'padWall') {
       f.padWall();
     } else if (piece === 'skyStairs') {
-      f.skyStairs(floor < 6 ? 3 : 4, key);
+      f.skyStairs(4, key);
     } else if (piece === 'backtrack') {
       f.backtrackKey();
     } else if (piece === 'ringChain') {
-      f.ringChain(floor < 7 ? 2 : 3);
+      f.ringChain(floor < 2 ? 2 : 3);
     }
     f.walk(run);
     while (f.stepOwner.length < f.steps.length) f.stepOwner.push(piece);
   }
-  while (f.keys < 3) f.ringBridge(4, true);
-  while (f.h > 0) f.stepDown();
-  f.walk(5);
+  while (f.keys < 3) f.ringBridge(5, true);
+  if (floor === TOWER_FLOORS - 1) {
+    f.bossRoom();
+  } else {
+    while (f.h > 0) f.stepDown();
+    f.walk(5);
+  }
   f.pieces = pieces;
   return f;
 }
@@ -423,7 +444,7 @@ async function play(engine, text, steps, slot, write = true) {
       let status = 0;
       let frames = 0;
       const crossed = (x, at, dir) => (dir >= 0 ? x >= at : x <= at);
-      for (; frames < 20000 && status === 0; frames++) {
+      for (; frames < 40000 && status === 0; frames++) {
         const x = Module._sim_x() / 120;
         const h = (816 - Module._sim_y()) / 120;
         const grounded = Module._sim_grounded() === 1;
@@ -437,6 +458,7 @@ async function play(engine, text, steps, slot, write = true) {
           if (u.x !== undefined) done = done && crossed(x, u.x, s.dir);
           if (u.grounded) done = done && grounded;
           if (u.h !== undefined) done = done && Math.abs(h - u.h) < 0.05;
+          if (u.boss) done = Module._sim_boss(1, 0) === 3; // the gate is open
           if (!done) break;
           k++;
           jumped = false;
@@ -445,6 +467,50 @@ async function play(engine, text, steps, slot, write = true) {
         }
         const s = steps[Math.min(k, steps.length - 1)];
         let buttons = 0;
+        if (s.boss) {
+          // Fight like a player: jump the shock waves, keep out of the red marks,
+          // step on the lightning button. Positions are in pixels, the cube is 120 wide.
+          const T = 120;
+          const px = Module._sim_x();
+          const room = Module._sim_boss(8, 0);
+          const zones = [];
+          for (let i = 0; i < Module._sim_boss(4, 0); i++) {
+            const mx = Module._sim_boss(5, i);
+            zones.push([mx - 30, mx + T * 1.5 + 30]);
+          }
+          const inZone = x => zones.some(([a, b]) => x + T > a && x < b);
+          const button = Module._sim_boss(7, 0);
+          let target = button >= 0 ? button : room + T * 1.5;
+          if (inZone(target)) {
+            // the nearest place outside every mark
+            let best = null;
+            for (let x = room; x <= room + 14 * T; x += 20) if (!inZone(x) && (best === null || Math.abs(x - px) < Math.abs(best - px))) best = x;
+            if (best !== null) target = best;
+          }
+          if (inZone(px)) {
+            let best = null;
+            for (let x = room; x <= room + 14 * T; x += 20) if (!inZone(x) && (best === null || Math.abs(x - px) < Math.abs(best - px))) best = x;
+            if (best !== null) target = best;
+          }
+          let dir = Math.abs(target - px) > 12 ? Math.sign(target - px) : 0;
+          for (let i = 0; i < Module._sim_boss(2, 0); i++) {
+            const wx = Module._sim_boss(3, i);
+            const gap = wx - (px + T);
+            if (gap < 70 && wx + T > px - 10 && grounded) {
+              press = 4;
+              if (!inZone(px + 3 * T)) dir = 1;
+            }
+            // in the air over a wave: keep going right until it is behind
+            if (!grounded && wx < px + 2 * T && wx + T > px - 20) dir = 1;
+          }
+          buttons |= dir > 0 ? 4 : dir < 0 ? 2 : 0;
+          if (press > 0) {
+            buttons |= 1;
+            press--;
+          }
+          status = Module._sim_step_buttons(buttons, dts[frames % dts.length]);
+          continue;
+        }
         if (!s.rise || h > s.rise) buttons |= s.dir > 0 ? 4 : s.dir < 0 ? 2 : 0;
         if (s.jumpAt !== undefined && !jumped && grounded && crossed(x, s.jumpAt, s.dir)) {
           jumped = true;

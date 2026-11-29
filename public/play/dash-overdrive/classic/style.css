@@ -252,6 +252,27 @@ header button{padding:6px 8px;word-break:keep-all}
 .shop-item button.buy{background:#9fe9ff;color:#0b1030;font-weight:800;border-color:#9fe9ff}
 .shop-item button:disabled{opacity:.6}
 .shop-help{color:var(--muted);font-size:12px;margin:10px 0 0}
+.lite-box{border:1px solid #ffd23d80;background:#ffd23d14;border-radius:10px;padding:10px 12px;margin:8px 0 10px}
+.lite-box b{color:#ffe08a}
+.lite-box p{margin:4px 0 8px;font-size:13px;line-height:1.5;word-break:keep-all}
+.lite-box button{border:0;border-radius:8px;padding:7px 12px;background:#ffd23d;color:#0b1030;font-weight:800}
+.modes-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.modes-tabs button{border:1px solid #ffffff30;background:#ffffff0a;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px}
+.modes-tabs button.active{background:#9fe9ff;color:#0b1030;border-color:#9fe9ff;font-weight:800}
+.modes-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.modes-list button{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid #ffffff24;border-radius:12px;padding:10px 6px;background:#2559eb;color:#fff;font-size:13px;font-weight:700}
+.modes-list button.on{border-color:#bfff59;box-shadow:0 0 0 3px #bfff5955}
+.modes-list img{width:84px;height:64px;object-fit:contain}
+.ranks-list{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto}
+.ranks-list li{display:grid;grid-template-columns:3.2em 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;font-size:14px}
+.ranks-list li:nth-child(odd){background:#ffffff08}
+.ranks-list li.me{background:#bfff5926;outline:1px solid #bfff5966}
+.ranks-list li b{color:#ffe08a}
+.ranks-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranks-list li em{font-style:normal;color:#9fe9ff;font-weight:700}
+.ranks-list .empty{display:block;color:var(--muted);background:none}
+body.lite .tower-open,body.lite #online-open{opacity:.55}
+@media(max-width:760px){.ranks-label{display:none}.modes-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gift-card{position:relative;overflow:hidden;width:min(440px,100%);text-align:center;border-color:#ff8fa0;background:linear-gradient(#123a2a,#0b1030 70%)}
 .gift-card .shop-head,.gift-card p,.gift-box,.gift-wear{position:relative;z-index:1}
 .gift-card .shop-head h2{color:#ffe08a}

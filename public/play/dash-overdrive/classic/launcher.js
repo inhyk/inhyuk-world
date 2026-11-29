@@ -2,7 +2,7 @@
 'use strict';
 // The page around the WebAssembly engine: level picker, song downloads,
 // touch input and the hooks the engine calls (Module.classic*).
-const VERSION = 'classic-original-15';
+const VERSION = 'classic-original-16';
 // [name, difficulty, song] for levels 1-100, written by levels/level-list.mjs
 const CLASSIC_LEVELS = window.CLASSIC_LEVEL_LIST;
 // groups in the level picker
@@ -25,6 +25,47 @@ const params = new URLSearchParams(location.search);
 const levelParameter = Number(params.get('level'));
 let selected = Number.isInteger(levelParameter) && levelParameter >= 1 && levelParameter <= CLASSIC_LEVELS.length ? levelParameter : 1;
 let ready = false;
+
+// ---- 라이트 버전 (the designer's plan 4, item 1: "로그인을 안하면 20~100레벨 까지는 없고 완전 다
+// 만든 건 활성화 되지 않게 해줘 (geometry dash lite 랑 geometry dash 를 비교해서)") ----
+// Like the lite game: without logging in only levels 1-19 open, and the tower, the map maker,
+// friends' maps, the online race, online maps and the ranking wait for a login.
+const LITE_LEVELS = 19; // engine Config::LITE_LEVELS
+// a test copy on this computer or the home network can open everything with ?full=1
+const DEV_FULL = params.get('full') === '1' && /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname);
+let loggedIn = (() => {
+  try {
+    return Boolean(localStorage.getItem('inhyuk-net-session'));
+  } catch {
+    return false;
+  }
+})();
+function isFull() {
+  return loggedIn || DEV_FULL || creator;
+}
+// true (and the login form opens) when this needs the whole game
+function needLogin(what) {
+  if (isFull()) return false;
+  showToast(`🔒 ${what}은(는) 로그인하면 열려. 지금은 라이트 버전이라 1~${LITE_LEVELS}단계만 할 수 있어.`);
+  window.classicSocial?.openLogin(`로그인하면 ${what}이(가) 열려!`);
+  return true;
+}
+const liteLocked = index => !isFull() && index >= LITE_LEVELS && index < CLASSIC_LEVELS.length;
+function applyFull() {
+  document.body.classList.toggle('lite', !isFull());
+  if (ready) Module._classic_set_full(isFull() ? 1 : 0);
+  if (typeof buildChoices === 'function' && !launcher.hidden) buildChoices();
+  else if (typeof updateChoice === 'function') updateChoice();
+}
+window.addEventListener('classic-login', event => {
+  const was = loggedIn;
+  loggedIn = Boolean(event.detail?.loggedIn);
+  applyFull();
+  if (loggedIn && !was) {
+    showToast('🎉 로그인했어! 100단계, 타워, 맵 만들기, 같이 하기, 순위가 모두 열렸어.');
+    sendStats();
+  }
+});
 
 // localStorage key of a level's record (engine LevelSelect::storageKey):
 // levels 1-21 keep base + index, levels 22-100 use base * 10 + index.
@@ -268,6 +309,163 @@ giftWear.addEventListener('click', () => {
 });
 document.getElementById('gift-close').addEventListener('click', () => openGift(false));
 
+// ---- 탈것 스킨 (the designer's plan 4: "UFO, 웨이브 같은 것도 스킨을 고를 수 있게 해줘") ----
+// Each vehicle comes in six colours (art/art.mjs MODE_PAINTS); all free.
+const MODES = [[1, 'ship', '비행선'], [2, 'ball', '공'], [3, 'ufo', 'UFO'], [4, 'wave', '웨이브'], [5, 'spider', '거미']];
+const MODE_COLORS = ['기본', '불꽃', '포도', '숲', '밤', '황금'];
+const modesPanel = document.getElementById('modes');
+let modeTab = 1;
+const modePictures = new Map();
+function modePicture(name, variant) {
+  const file = variant ? `/res/gfx/modes/${name}-${variant}.png` : `/res/gfx/${name}.png`;
+  if (!modePictures.has(file)) {
+    let url = '';
+    try {
+      url = URL.createObjectURL(new Blob([FS.readFile(file)], {type: 'image/png'}));
+    } catch {
+      // the engine is not ready yet
+    }
+    if (url) modePictures.set(file, url);
+    return url;
+  }
+  return modePictures.get(file);
+}
+function buildModes() {
+  const tabs = document.getElementById('modes-tabs');
+  tabs.textContent = '';
+  for (const [mode, , label] of MODES) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = label;
+    tab.classList.toggle('active', mode === modeTab);
+    tab.setAttribute('aria-selected', String(mode === modeTab));
+    tab.addEventListener('click', () => {
+      modeTab = mode;
+      buildModes();
+    });
+    tabs.append(tab);
+  }
+  const list = document.getElementById('modes-list');
+  list.textContent = '';
+  const [, name, label] = MODES.find(([mode]) => mode === modeTab);
+  const chosen = ready ? Module._classic_mode_skin(modeTab) : 0;
+  MODE_COLORS.forEach((color, variant) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.classList.toggle('on', variant === chosen);
+    button.dataset.variant = String(variant);
+    const picture = document.createElement('img');
+    picture.alt = `${color} ${label}`;
+    if (ready) picture.src = modePicture(name, variant);
+    const text = document.createElement('span');
+    text.textContent = variant === chosen ? `${color} ✓` : color;
+    button.append(picture, text);
+    button.addEventListener('click', () => {
+      if (!ready) return;
+      Module._classic_set_mode_skin(modeTab, variant);
+      showToast(`${label}을(를) ${color} 색으로 바꿨어!`);
+      buildModes();
+    });
+    list.append(button);
+  });
+}
+function openModes(open) {
+  modesPanel.hidden = !open;
+  if (open) buildModes();
+  else canvas.focus();
+}
+document.getElementById('modes-open').addEventListener('click', () => openModes(true));
+document.getElementById('modes-close').addEventListener('click', () => openModes(false));
+window.classicModes = {open: () => openModes(true), close: () => openModes(false), isOpen: () => !modesPanel.hidden};
+
+// ---- 온라인 순위 (the designer's plan 4: "리더보드도 만들어줘. 온라인으로") ----
+// The shared server's ranking (PUT /stats, GET /rankings): level = 나의 레벨, xp = its
+// experience, trophies = coins (levels and the tower's blue coins). Only numbers go up.
+const ranksPanel = document.getElementById('ranks');
+let ranksBy = 'level';
+let statsSent = '';
+function myStats() {
+  const progress = myProgress();
+  return {level: Math.min(1000, progress.level), xp: progress.xp, trophies: totalCoins() + towerKeys()};
+}
+function sendStats() {
+  if (!loggedIn || !window.classicSocial?.loggedIn()) return Promise.resolve();
+  const stats = myStats();
+  const key = JSON.stringify(stats);
+  if (key === statsSent) return Promise.resolve();
+  return window.classicSocial.putStats(stats).then(() => {
+    statsSent = key;
+  }, () => {});
+}
+async function loadRanks() {
+  const list = document.getElementById('ranks-list');
+  const me = document.getElementById('ranks-me');
+  for (const tab of ranksPanel.querySelectorAll('.ranks-tab')) tab.classList.toggle('active', tab.dataset.by === ranksBy);
+  list.textContent = '';
+  if (!window.classicSocial?.loggedIn()) {
+    me.textContent = '로그인하면 순위를 볼 수 있고, 내 기록도 올라가.';
+    const login = document.createElement('li');
+    login.className = 'empty';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '👤 로그인하기';
+    button.className = 'gift-wear';
+    button.addEventListener('click', () => {
+      openRanks(false);
+      window.classicSocial?.openLogin('로그인하면 순위가 열려!');
+    });
+    login.append(button);
+    list.append(login);
+    return;
+  }
+  me.textContent = '불러오는 중…';
+  await sendStats();
+  let data;
+  try {
+    data = await window.classicSocial.rankings(ranksBy);
+  } catch (error) {
+    me.textContent = error?.message || '순위를 불러오지 못했어. 인터넷을 확인해 줘.';
+    return;
+  }
+  const value = row => (ranksBy === 'level' ? `${row.level}레벨` : `코인 ${row.trophies}개`);
+  const myName = window.classicSocial.status().nickname;
+  for (const row of data.list || []) {
+    const item = document.createElement('li');
+    if (row.nickname === myName) item.classList.add('me');
+    const rank = document.createElement('b');
+    rank.textContent = row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : `${row.rank}등`;
+    const name = document.createElement('span');
+    name.textContent = row.nickname;
+    const score = document.createElement('em');
+    score.textContent = value(row);
+    item.append(rank, name, score);
+    list.append(item);
+  }
+  if (!list.children.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = '아직 순위에 오른 사람이 없어. 첫 번째가 되어 봐!';
+    list.append(empty);
+  }
+  const rank = data.me?.ranks?.[ranksBy] ?? data.me?.rank;
+  me.textContent = rank ? `내 순위: ${rank}등 · ${ranksBy === 'level' ? `${data.me.level}레벨` : `코인 ${data.me.trophies}개`}` : (ranksBy === 'level' ? '나의 레벨이 2가 되면 순위에 올라가.' : '코인을 하나 모으면 순위에 올라가.');
+}
+function openRanks(open) {
+  ranksPanel.hidden = !open;
+  if (open) loadRanks();
+  else canvas.focus();
+}
+for (const tab of document.querySelectorAll('.ranks-tab')) {
+  tab.addEventListener('click', () => {
+    ranksBy = tab.dataset.by;
+    loadRanks();
+  });
+}
+document.getElementById('ranks-open').addEventListener('click', () => openRanks(ranksPanel.hidden));
+document.getElementById('ranks-close').addEventListener('click', () => openRanks(false));
+document.getElementById('lite-login').addEventListener('click', () => window.classicSocial?.openLogin('로그인하면 모든 게 열려!'));
+window.classicRanks = {open: () => openRanks(true), close: () => openRanks(false), isOpen: () => !ranksPanel.hidden, stats: myStats};
+
 function openShop(open) {
   shop.hidden = !open;
   if (open) buildShop();
@@ -351,8 +549,9 @@ function buildChoices() {
     title.textContent = name;
     const best = document.createElement('em');
     const needed = coinsNeeded(index);
-    best.textContent = needed ? `🔒 코인 ${needed}개 더 모으면 열려` : bestText(index);
-    if (needed) button.classList.add('locked');
+    const lite = liteLocked(index);
+    best.textContent = lite ? '🔒 로그인하면 열려' : needed ? `🔒 코인 ${needed}개 더 모으면 열려` : bestText(index);
+    if (needed || lite) button.classList.add('locked');
     content.append(label, title, best);
     button.append(number, content);
     button.addEventListener('click', () => {
@@ -373,9 +572,12 @@ function updateChoice() {
   }
   const needed = coinsNeeded(selected - 1);
   if (ready) {
-    play.textContent = needed ? `🔒 코인 ${needed}개 더 필요해` : `${selected}단계 시작하기 ▶`;
-    play.disabled = needed > 0;
+    const lite = liteLocked(selected - 1);
+    play.textContent = lite ? '🔒 로그인하면 열려 (눌러서 로그인)' : needed ? `🔒 코인 ${needed}개 더 필요해` : `${selected}단계 시작하기 ▶`;
+    play.disabled = needed > 0 && !lite;
   }
+  const liteBox = document.getElementById('lite-box');
+  if (liteBox) liteBox.hidden = isFull();
   document.getElementById('coin-total').textContent = `모은 코인 ${totalCoins()}개`;
 }
 
@@ -411,7 +613,7 @@ function prepareSong(index) {
 }
 
 function panelOpen() {
-  return !launcher.hidden || !shop.hidden || !gift.hidden || !tower.hidden || !document.getElementById('shared-map').hidden || Boolean(window.classicEditor?.isOpen()) || Boolean(window.classicOnline?.isOpen()) || Boolean(window.classicSocial?.isOpen());
+  return !launcher.hidden || !shop.hidden || !modesPanel.hidden || !ranksPanel.hidden || !gift.hidden || !tower.hidden || !document.getElementById('shared-map').hidden || Boolean(window.classicEditor?.isOpen()) || Boolean(window.classicOnline?.isOpen()) || Boolean(window.classicSocial?.isOpen());
 }
 
 const isField = target => target instanceof HTMLElement && target.matches('input, select, textarea');
@@ -425,6 +627,10 @@ for (const type of ['keydown', 'keyup']) {
     event.stopImmediatePropagation();
     if (!gift.hidden) {
       if (type === 'keydown' && event.key === 'Escape') openGift(false);
+    } else if (!modesPanel.hidden) {
+      if (type === 'keydown' && event.key === 'Escape') openModes(false);
+    } else if (!ranksPanel.hidden) {
+      if (type === 'keydown' && event.key === 'Escape') openRanks(false);
     } else if (!document.getElementById('shared-map').hidden) {
       if (type === 'keydown' && event.key === 'Escape') document.getElementById('shared-map').hidden = true;
     } else if (!tower.hidden) {
@@ -455,6 +661,8 @@ function showLauncher(show) {
 
 function startLevel(level) {
   if (!ready) return;
+  if (liteLocked(level) && needLogin(`${level + 1}단계`)) return;
+  if (isTowerFloor(level) && needLogin('DASH TOWER')) return;
   if (level < CLASSIC_LEVELS.length && coinsNeeded(level) > 0) return;
   if (isTowerFloor(level) && towerLock(level - TOWER.first)) return;
   if (isTowerFloor(level)) towerRun = level;
@@ -489,6 +697,8 @@ const Module = window.Module = {
     }
     play.disabled = false;
     status.textContent = '게임 화면에서 PLAY를 눌러도 돼.';
+    Module._classic_set_full(isFull() ? 1 : 0);
+    document.body.classList.toggle('lite', !isFull());
     updateChoice();
     updateMyLevel();
     Module._classic_refresh_skins();
@@ -502,9 +712,11 @@ const Module = window.Module = {
     prepareSong(index);
   },
   classicOpenEditor() {
+    if (needLogin('맵 만들기')) return;
     window.classicEditor?.open();
   },
   classicOnLevelExit(level) {
+    sendStats();
     // back from a friend's map: its box again, to play once more or keep it
     if (level === CUSTOM_LEVEL && window.classicEditor?.endSharedPlay() && sharedMap) {
       document.getElementById('shared-map').hidden = false;
@@ -631,6 +843,16 @@ window.render_classic_status = () => JSON.stringify({
 let sharedMap = null;
 const sharedBox = document.getElementById('shared-map');
 async function openShared(code) {
+  if (needLogin('친구가 만든 맵')) {
+    // after logging in the link's map opens by itself
+    const opened = event => {
+      if (!event.detail?.loggedIn) return;
+      window.removeEventListener('classic-login', opened);
+      openShared(code);
+    };
+    window.addEventListener('classic-login', opened);
+    return;
+  }
   try {
     sharedMap = await window.classicEditor.importCode(code);
   } catch {
@@ -639,7 +861,7 @@ async function openShared(code) {
   }
   if (!sharedMap.cells.size) return;
   document.getElementById('shared-info').textContent = `블록과 물건 ${sharedMap.cells.size}개 · 노래 ${window.classicEditor.songName(sharedMap.song)}`;
-  document.getElementById('shared-note').textContent = '링크로 받은 맵은 로그인 없이 바로 할 수 있어. 저장하면 맵 만들기의 빈 칸에 들어가.';
+  document.getElementById('shared-note').textContent = '해 보기를 누르면 바로 할 수 있어. 저장하면 맵 만들기의 빈 칸에 들어가.';
   showLauncher(false);
   sharedBox.hidden = false;
 }
@@ -706,6 +928,7 @@ function buildTower() {
   }
 }
 function openTower(open, focus = true) {
+  if (open && needLogin('DASH TOWER')) return;
   tower.hidden = !open;
   if (open) {
     showLauncher(false);
@@ -717,6 +940,10 @@ function openTower(open, focus = true) {
   }
 }
 document.getElementById('tower-open').addEventListener('click', () => openTower(tower.hidden));
+// the online race opens in online.mjs; the lite game stops the click first
+document.getElementById('online-open').addEventListener('click', event => {
+  if (needLogin('같이 하기')) event.stopImmediatePropagation();
+}, true);
 document.getElementById('tower-close').addEventListener('click', () => openTower(false));
 window.classicTower = {open: () => openTower(true), close: () => openTower(false), isOpen: () => !tower.hidden};
 

@@ -3,6 +3,7 @@
 #include "LevelSelect.h"
 #include "PlayingState.h"
 #include <SDL_image.h>
+#include <cmath>
 #include <fstream>
 #include <cstdlib>
 #include "Util.h"
@@ -95,6 +96,9 @@ void LevelManager::initBlocks() {
     m_IDToObjectData[211].type = ObjectType::UFO_PORTAL;
     m_IDToObjectData[212] = m_IDToObjectData[12];
     m_IDToObjectData[212].type = ObjectType::WAVE_PORTAL;
+    // spider portal (the designer: "왼쪽 벽에서 반대쪽 벽으로 빠르게 가는 캐릭터도 만들어")
+    m_IDToObjectData[217] = m_IDToObjectData[12];
+    m_IDToObjectData[217].type = ObjectType::SPIDER_PORTAL;
     // speed gates (1 to 4 arrows): the hitbox reaches half a tile past the
     // picture above and below so a jump over the gate still counts
     const ObjectType speeds[4] = { ObjectType::SPEED_SLOW, ObjectType::SPEED_NORMAL, ObjectType::SPEED_FAST, ObjectType::SPEED_VERY_FAST };
@@ -117,6 +121,7 @@ void LevelManager::initBlocks() {
 
 void LevelManager::reset(int level) {
     m_FurthestX = 0;
+    m_BossX = -1;
     clearObjects();
     loadLevelData(level);
 }
@@ -301,6 +306,11 @@ void LevelManager::addObject(const std::string &properties) {
         default:
             break;
         }
+    }
+    // the boss room marker: no object, just where the room starts (whole tiles)
+    if (objectID == 230) {
+        m_BossX = std::round(objectPos.x / Config::TILE_SIZE) * Config::TILE_SIZE;
+        return;
     }
     // if the object doesn't exist
     if (m_IDToObjectData.count(objectID) == 0) {

@@ -2,6 +2,8 @@
 #include <SDL_image.h>
 #include <cmath>
 #include <iostream>
+#include <string>
+#include "Storage.h"
 #include "PlayingState.h"
 #include "Game.h"
 #include "Object.h"
@@ -50,8 +52,23 @@ void Player::init(Game *game) {
     m_BallTexture = IMG_LoadTexture(m_Renderer, "res/gfx/ball.png");
     m_UfoTexture = IMG_LoadTexture(m_Renderer, "res/gfx/ufo.png");
     m_WaveTexture = IMG_LoadTexture(m_Renderer, "res/gfx/wave.png");
-    if (m_BallTexture == nullptr || m_UfoTexture == nullptr || m_WaveTexture == nullptr) {
-        std::cerr << "Failed to load ball, ufo or wave.png! " << SDL_GetError() << std::endl;
+    m_SpiderTexture = IMG_LoadTexture(m_Renderer, "res/gfx/spider.png");
+    if (m_BallTexture == nullptr || m_UfoTexture == nullptr || m_WaveTexture == nullptr || m_SpiderTexture == nullptr) {
+        std::cerr << "Failed to load ball, ufo, wave or spider.png! " << SDL_GetError() << std::endl;
+    }
+    // mode skins: variant 0 is the usual picture, 1-5 are res/gfx/modes/<mode>-<n>.png
+    static const char *MODE_NAMES[MODE_COUNT] = { "", "ship", "ball", "ufo", "wave", "spider" };
+    SDL_Texture *const BASE[MODE_COUNT] = { nullptr, m_ShipTexture, m_BallTexture, m_UfoTexture, m_WaveTexture, m_SpiderTexture };
+    for (int mode = 1; mode < MODE_COUNT; mode++) {
+        m_ModeTextures[mode][0] = BASE[mode];
+        for (int variant = 1; variant < MODE_VARIANTS; variant++) {
+            const std::string path = std::string("res/gfx/modes/") + MODE_NAMES[mode] + "-" + std::to_string(variant) + ".png";
+            m_ModeTextures[mode][variant] = IMG_LoadTexture(m_Renderer, path.c_str());
+            if (m_ModeTextures[mode][variant] == nullptr) {
+                m_ModeTextures[mode][variant] = BASE[mode];
+            }
+        }
+        m_ModeSkins[mode] = std::clamp(Storage::getInt(Storage::MODE_SKIN + mode, 0), 0, MODE_VARIANTS - 1);
     }
     m_DebrisTexture = IMG_LoadTexture(m_Renderer, "res/gfx/debris.png");
     m_CheckpointTexture = IMG_LoadTexture(m_Renderer, "res/gfx/checkpoint.png");
@@ -154,6 +171,7 @@ void Player::step(float deltaTime, bool mouseClicked, bool mouseReleased) {
         return;
     }
 
+    if (m_SpiderFlashTime > 0) m_SpiderFlashTime -= deltaTime;
     updatePhysics(deltaTime, mouseClicked, mouseReleased);
     handleCollisions();
     if (m_IsDead) {
@@ -190,7 +208,7 @@ void Player::step(float deltaTime, bool mouseClicked, bool mouseReleased) {
     // until the button is let go (it flips on landing); UFO and wave clicks only
     // count on the frame they happen.
     if (m_Gamemode == Gamemode::UFO || m_Gamemode == Gamemode::WAVE ||
-        (m_IsGrounded && m_Gamemode != Gamemode::BALL)) {
+        (m_IsGrounded && m_Gamemode != Gamemode::BALL && m_Gamemode != Gamemode::SPIDER)) {
         m_HasBufferedOrb = false;
     }
     m_PreviousPosition = m_Position;
@@ -307,6 +325,7 @@ float Player::goToStart() {
         case ObjectType::BALL_PORTAL:
         case ObjectType::UFO_PORTAL:
         case ObjectType::WAVE_PORTAL:
+        case ObjectType::SPIDER_PORTAL:
         case ObjectType::CUBE_PORTAL:
         case ObjectType::SPEED_SLOW:
         case ObjectType::SPEED_NORMAL:
@@ -342,6 +361,44 @@ float Player::goToStart() {
     return seconds;
 }
 
+void Player::setModeSkin(int mode, int variant) {
+    if (mode <= 0 || mode >= MODE_COUNT) return;
+    m_ModeSkins[mode] = std::clamp(variant, 0, MODE_VARIANTS - 1);
+    Storage::setInt(Storage::MODE_SKIN + mode, m_ModeSkins[mode]);
+}
+
+// The spider jumps at once to the nearest floor or ceiling the other way: the bottom of
+// a block above it (or the top of one below it upside down), else the edge of its lane.
+void Player::spiderJump() {
+    const float from = m_Hitbox.y;
+    float target = m_GravityMultiplier == 1 ? (m_HasBounds ? m_Bounds.first : -100000.0f) : (m_HasBounds ? m_Bounds.second - TILE : FLOOR_Y - TILE);
+    const LevelManager &level = PlayingState::get().getLevel();
+    const std::vector<const Object *> &collidables = level.getCollidables();
+    for (std::size_t i = level.firstCollidableFrom(m_Hitbox.x - LOOK_BEHIND); i < collidables.size(); i++) {
+        const Object &object = *collidables[i];
+        if (object.getType() != ObjectType::BLOCK) continue;
+        const SDL_FRect box = object.getHitbox().value();
+        if (box.x >= m_Hitbox.x + m_Hitbox.w) break;
+        if (box.x + box.w <= m_Hitbox.x) continue;
+        if (m_GravityMultiplier == 1 && box.y + box.h <= m_Hitbox.y + 1) {
+            target = std::max(target, box.y + box.h);
+        } else if (m_GravityMultiplier == -1 && box.y >= m_Hitbox.y + TILE - 1) {
+            target = std::min(target, box.y - TILE);
+        }
+    }
+    m_Hitbox.y = target;
+    m_Position.y = target;
+    m_GravityMultiplier = -m_GravityMultiplier;
+    m_YVelocity = 0;
+    m_IsGrounded = true;
+    if (!m_SimInput) {
+        m_SpiderFlashTime = 12;
+        m_SpiderFlashX = m_Hitbox.x;
+        m_SpiderFlashFrom = from;
+        m_SpiderFlashTo = target;
+    }
+}
+
 void Player::removeCheckpoint() {
     if (!m_Checkpoints.empty()) {
         m_Checkpoints.pop_back();
@@ -360,6 +417,11 @@ void Player::respawn() {
     m_HasBufferedOrb = false;
     Background &background = m_Game->getBackground();
     Ground &ground = m_Game->getGround();
+    Boss &boss = PlayingState::get().getBoss();
+    // dying in the boss fight brings the cube back at the room's door with its blue coins
+    const bool atBoss = boss.hasRoom() && boss.fighting();
+    const int coinsBefore = m_Coins;
+    boss.restart();
     if (!PlayingState::get().isInPractice() || m_Checkpoints.empty()) {
         m_Coins = 0;
         m_Hitbox.x = -TILE;
@@ -381,6 +443,12 @@ void Player::respawn() {
         ground.fade(initialGround.r, initialGround.g, initialGround.b, 0);
         if (m_HasStart) {
             goToStart();
+        }
+        if (atBoss) {
+            m_Coins = coinsBefore;
+            m_Hitbox.x = boss.roomX() + TILE * 0.5f;
+            m_Hitbox.y = FLOOR_Y - TILE;
+            m_Game->setCameraPosition({ std::max(-TILE, m_Hitbox.x - m_Game->getWidth() * 0.42f), 0 });
         }
     } else {
         const Checkpoint &latestCheckpoint = m_Checkpoints.back();
@@ -465,6 +533,23 @@ void Player::updatePhysics(float deltaTime, bool mouseClicked, bool mouseRelease
         m_YVelocity = std::clamp(m_YVelocity, -BALL_MAX_SPEED, BALL_MAX_SPEED);
         break;
     }
+    case Gamemode::SPIDER: {
+        // Like the ball it falls toward its floor; a click while touching the floor
+        // (or one kept from the air until it lands) jumps it straight to the other side.
+        if (mouseClicked) {
+            m_HasBufferedOrb = true;
+        } else if (mouseReleased) {
+            m_HasBufferedOrb = false;
+        }
+        if (m_IsGrounded && m_HasBufferedOrb) {
+            m_HasBufferedOrb = false;
+            spiderJump();
+        }
+        const float spiderGravity = static_cast<float>(m_GravityMultiplier);
+        m_YVelocity += BALL_GRAVITY * spiderGravity * deltaTime;
+        m_YVelocity = std::clamp(m_YVelocity, -BALL_MAX_SPEED, BALL_MAX_SPEED);
+        break;
+    }
     case Gamemode::UFO:
         // every click is a hop, also in the air
         if (mouseClicked) {
@@ -497,6 +582,12 @@ void Player::updatePhysics(float deltaTime, bool mouseClicked, bool mouseRelease
     m_Hitbox.y += m_YVelocity * deltaTime * 0.9f; // why the fuck does gd multiply by 0.9?
     // the tower's floors start at the left wall
     if (m_Platformer && m_Hitbox.x < -TILE) m_Hitbox.x = -TILE;
+    if (m_Platformer) {
+        // the boss room: its gate stays shut until the boss falls, and its door shuts behind the cube
+        const Boss &boss = PlayingState::get().getBoss();
+        if (boss.gateClosed() && m_Hitbox.x > boss.gateX() - TILE) m_Hitbox.x = boss.gateX() - TILE;
+        if (boss.fighting() && m_Hitbox.x < boss.roomX()) m_Hitbox.x = boss.roomX();
+    }
 }
 
 SDL_FRect Player::innerHitbox() const {
@@ -519,7 +610,7 @@ void Player::handleCollisions() {
             break;
         }
         SDL_FRect probe = m_Hitbox;
-        if (object.getType() == ObjectType::BLOCK && (m_Gamemode == Gamemode::CUBE || m_Gamemode == Gamemode::BALL)) {
+        if (object.getType() == ObjectType::BLOCK && (m_Gamemode == Gamemode::CUBE || m_Gamemode == Gamemode::BALL || m_Gamemode == Gamemode::SPIDER)) {
             probe.y -= CONTACT_REACH;
             probe.h += 2 * CONTACT_REACH;
         }
@@ -551,6 +642,7 @@ void Player::collideWithObject(const Object &object) {
         switch (m_Gamemode) {
         case Gamemode::CUBE:
         case Gamemode::BALL:
+        case Gamemode::SPIDER:
             if (m_Platformer) collidePlatformerWithBlock(hitbox);
             else collideCubeWithBlock(hitbox);
             break;
@@ -588,7 +680,7 @@ void Player::collideWithObject(const Object &object) {
             m_YVelocity = (object.getType() == ObjectType::ORB ? m_JumpStrength : PINK_ORB_JUMP) * m_GravityMultiplier;
             m_IsGrounded = false;
             m_PressedOrbs.insert(&object);
-            if (m_Gamemode == Gamemode::BALL) {
+            if (m_Gamemode == Gamemode::BALL || m_Gamemode == Gamemode::SPIDER) {
                 // the ball's click went to the orb, not to a flip on landing
                 m_HasBufferedOrb = false;
             }
@@ -600,7 +692,7 @@ void Player::collideWithObject(const Object &object) {
             m_PressedOrbs.insert(&object);
             setGravity(-m_GravityMultiplier, object);
             m_YVelocity = BLUE_ORB_PUSH * m_GravityMultiplier;
-            if (m_Gamemode == Gamemode::BALL) {
+            if (m_Gamemode == Gamemode::BALL || m_Gamemode == Gamemode::SPIDER) {
                 m_HasBufferedOrb = false;
             }
         }
@@ -642,6 +734,16 @@ void Player::collideWithObject(const Object &object) {
             m_Gamemode = Gamemode::BALL;
             m_IsGrounded = false;
             // a press held from a cube jump is not a flip
+            m_HasBufferedOrb = false;
+        }
+        setBounds(object);
+        break;
+    case ObjectType::SPIDER_PORTAL:
+        if (m_Gamemode != Gamemode::SPIDER) {
+            m_YVelocity = 0; // a portal starts the new mode fresh
+            m_Rotation = 0;
+            m_Gamemode = Gamemode::SPIDER;
+            m_IsGrounded = false;
             m_HasBufferedOrb = false;
         }
         setBounds(object);
@@ -861,6 +963,7 @@ void Player::collideWithGround() {
         }
         break;
     case Gamemode::BALL:
+    case Gamemode::SPIDER:
     case Gamemode::UFO:
     case Gamemode::WAVE: {
         // Rolls, stands or slides on the floor and the ceiling. The wave's
@@ -955,6 +1058,10 @@ void Player::updateOtherRotation(float deltaTime) {
         // rolls like a wheel: one turn per 120 pi pixels, backwards on the ceiling
         m_Rotation += m_GravityMultiplier * m_XVelocity * 0.955f * deltaTime;
         m_Rotation = std::fmod(m_Rotation, 360.0f);
+        break;
+    case Gamemode::SPIDER:
+        // stands straight; the picture turns over on the ceiling
+        m_Rotation = 0;
         break;
     case Gamemode::UFO: {
         // tips a little toward where it is going
@@ -1078,7 +1185,22 @@ void Player::render() const {
         renderCube(skin);
     } else {
         const SDL_FPoint camera = m_Game->getCameraPosition();
-        renderBody(m_Gamemode, m_Game->getSelectedSkin(), m_Position.x - camera.x, m_Position.y - camera.y, m_Rotation, m_GravityMultiplier, 255);
+        renderBody(m_Gamemode, m_Game->getSelectedSkin(), m_Position.x - camera.x, m_Position.y - camera.y, m_Rotation, m_GravityMultiplier, 255, getModeSkin(static_cast<int>(m_Gamemode)));
+    }
+    if (m_SpiderFlashTime > 0) {
+        // a fading band of light from where the spider was to where it is
+        const SDL_FPoint camera = m_Game->getCameraPosition();
+        const SDL_Color color = m_Game->getSkinColor(m_Game->getSelectedSkin());
+        const float top = std::min(m_SpiderFlashFrom, m_SpiderFlashTo);
+        const float bottom = std::max(m_SpiderFlashFrom, m_SpiderFlashTo) + TILE;
+        const float k = std::clamp(m_SpiderFlashTime / 12.0f, 0.0f, 1.0f);
+        SDL_SetRenderDrawBlendMode(m_Renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(m_Renderer, color.r, color.g, color.b, static_cast<Uint8>(150 * k));
+        const SDL_FRect band = { m_SpiderFlashX - camera.x + TILE * 0.2f, top - camera.y, TILE * 0.6f, bottom - top };
+        SDL_RenderFillRectF(m_Renderer, &band);
+        SDL_SetRenderDrawColor(m_Renderer, 255, 255, 255, static_cast<Uint8>(220 * k));
+        const SDL_FRect core = { m_SpiderFlashX - camera.x + TILE * 0.42f, top - camera.y, TILE * 0.16f, bottom - top };
+        SDL_RenderFillRectF(m_Renderer, &core);
     }
     if (m_Game->showHitboxes()) {
         // full box (spikes, landing) and inner box (block hits)
@@ -1109,8 +1231,10 @@ void Player::renderCube(SDL_Texture *skin) const {
     SDL_RenderCopyExF(m_Renderer, skin, NULL, &dst, m_Rotation, NULL, SDL_FLIP_NONE);
 }
 
-void Player::renderBody(Gamemode mode, int skinIndex, float x, float y, float rotation, int gravity, Uint8 alpha) const {
+void Player::renderBody(Gamemode mode, int skinIndex, float x, float y, float rotation, int gravity, Uint8 alpha, int variant) const {
     SDL_Texture *skin = m_Game->getSkinTexture(skinIndex);
+    const int modeIndex = static_cast<int>(mode);
+    SDL_Texture *vehicle = modeIndex > 0 && modeIndex < MODE_COUNT ? m_ModeTextures[modeIndex][std::clamp(variant, 0, MODE_VARIANTS - 1)] : nullptr;
     SDL_SetTextureAlphaMod(skin, alpha);
     switch (mode) {
     case Gamemode::CUBE: {
@@ -1122,7 +1246,7 @@ void Player::renderBody(Gamemode mode, int skinIndex, float x, float y, float ro
     case Gamemode::UFO: {
         // the small cube sits in the cockpit (ship) or the glass cup (UFO):
         // both pictures are 149 x 88 with the same seat
-        SDL_Texture *body = mode == Gamemode::SHIP ? m_ShipTexture : m_UfoTexture;
+        SDL_Texture *body = vehicle;
         const float bodyWidth = static_cast<float>(m_ShipWidth);
         const float bodyHeight = static_cast<float>(m_ShipHeight);
         const float xDisplacement = std::trunc((bodyWidth - TILE) / 2);
@@ -1140,21 +1264,33 @@ void Player::renderBody(Gamemode mode, int skinIndex, float x, float y, float ro
         // the cube looks out of the round window (64 x 64 at 28, 28) and both spin together
         const SDL_FRect face = { x + 28, y + 28, 64, 64 };
         const SDL_FRect shell = { x, y, TILE, TILE };
-        SDL_SetTextureAlphaMod(m_BallTexture, alpha);
+        SDL_SetTextureAlphaMod(vehicle, alpha);
         SDL_RenderCopyExF(m_Renderer, skin, NULL, &face, rotation, NULL, SDL_FLIP_NONE);
-        SDL_RenderCopyExF(m_Renderer, m_BallTexture, NULL, &shell, rotation, NULL, SDL_FLIP_NONE);
-        SDL_SetTextureAlphaMod(m_BallTexture, 255);
+        SDL_RenderCopyExF(m_Renderer, vehicle, NULL, &shell, rotation, NULL, SDL_FLIP_NONE);
+        SDL_SetTextureAlphaMod(vehicle, 255);
+        break;
+    }
+    case Gamemode::SPIDER: {
+        // the cube looks out of the shell's window (64 x 64 at 28, 22); on the ceiling
+        // the legs point up and the window moves down to match
+        const SDL_FRect shell = { x, y, TILE, TILE };
+        const SDL_FRect face = { x + 28, gravity == 1 ? y + 22 : y + TILE - 22 - 64, 64, 64 };
+        SDL_SetTextureAlphaMod(vehicle, alpha);
+        SDL_RenderCopyExF(m_Renderer, vehicle, NULL, &shell, 0, NULL, gravity == 1 ? SDL_FLIP_NONE : SDL_FLIP_VERTICAL);
+        SDL_RenderCopyExF(m_Renderer, skin, NULL, &face, 0, NULL, SDL_FLIP_NONE);
+        SDL_SetTextureAlphaMod(vehicle, 255);
         break;
     }
     case Gamemode::WAVE: {
         // the dart takes a light shade of the skin's colour
+        // (the first wave only: the other wave skins keep their own colours)
         const SDL_Color color = m_Game->getSkinColor(skinIndex);
         const auto light = [](Uint8 channel) { return static_cast<Uint8>(255 - (255 - channel) * 0.55f); };
         const SDL_FRect dart = { x + 15, y + 15, 90, 90 };
-        SDL_SetTextureColorMod(m_WaveTexture, light(color.r), light(color.g), light(color.b));
-        SDL_SetTextureAlphaMod(m_WaveTexture, alpha);
-        SDL_RenderCopyExF(m_Renderer, m_WaveTexture, NULL, &dart, rotation, NULL, SDL_FLIP_NONE);
-        SDL_SetTextureAlphaMod(m_WaveTexture, 255);
+        if (vehicle == m_WaveTexture) SDL_SetTextureColorMod(vehicle, light(color.r), light(color.g), light(color.b));
+        SDL_SetTextureAlphaMod(vehicle, alpha);
+        SDL_RenderCopyExF(m_Renderer, vehicle, NULL, &dart, rotation, NULL, SDL_FLIP_NONE);
+        SDL_SetTextureAlphaMod(vehicle, 255);
         break;
     }
     }

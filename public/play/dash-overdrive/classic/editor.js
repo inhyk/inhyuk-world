@@ -42,6 +42,7 @@
     {id: 210, name: '공 포털'},
     {id: 211, name: 'UFO 포털'},
     {id: 212, name: '웨이브 포털'},
+    {id: 217, name: '거미 포털'},
     {id: 11, name: '중력 뒤집기'},
     {id: 10, name: '중력 되돌리기'},
     {id: 213, name: '느린 속도'},
@@ -128,6 +129,7 @@
     210: r => 42 + 30 * r,
     211: r => 42 + 30 * r,
     212: r => 42 + 30 * r,
+    217: r => 42 + 30 * r,
     11: r => 36.5 + 30 * r,
     10: r => 36.5 + 30 * r,
     // speed gates stand on the cell's floor
@@ -312,7 +314,7 @@
       case 39: return [x, bottom - size * 0.45, size, size * 0.45];
       case 1039: return [x, bottom - size, size, size * 0.45];
       case 35: case 222: case 223: return [x + size * 0.08, bottom - size * 0.14, size * 0.84, size * 0.14];
-      case 13: case 12: case 210: case 211: case 212: return [x - size * 0.05, bottom - size * 2.8, size * 1.1, size * 2.8];
+      case 13: case 12: case 210: case 211: case 212: case 217: return [x - size * 0.05, bottom - size * 2.8, size * 1.1, size * 2.8];
       case 213: case 214: case 215: case 216: return [x + size * 0.04, bottom - size * 1.25, size * 0.92, size * 1.25];
       case 11: case 10: return [x + size * 0.1, bottom - size * 2.43, size * 0.8, size * 2.43];
       default: return [x, bottom - size, size, size];

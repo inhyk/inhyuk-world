@@ -31,6 +31,9 @@ constexpr int TOWER_SKIN = SHOP_FIRST + SHOP_SKINS;
 // the page gives this skin to everyone who opens the game in the gift days.
 constexpr int GIFT_SKIN = TOWER_SKIN + 1;
 constexpr int SKIN_COUNT = GIFT_SKIN + 1;
+// Without logging in the game is the "lite" one (the designer's plan 4: "로그인을 안하면 20~100레벨
+// 까지는 없고 완전 다 만든 건 활성화 되지 않게"): levels 1-19 only, no tower.
+constexpr int LITE_LEVELS = 19;
 constexpr bool isTowerFloor(int level) { return level >= TOWER_FIRST && level < TOWER_FIRST + TOWER_FLOORS; }
 constexpr int TILE_SIZE = 120;
 constexpr int HEIGHT = 1296; // Height is constant, width changes depending on aspect ratio

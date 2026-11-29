@@ -28,7 +28,8 @@ enum class ObjectType {
     PINK_ORB,
     BLUE_ORB,
     PINK_PAD,
-    BLUE_PAD
+    BLUE_PAD,
+    SPIDER_PORTAL
 };
 
 class Object {

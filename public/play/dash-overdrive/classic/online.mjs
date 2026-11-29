@@ -26,7 +26,7 @@ const MAP_PART = 1500; // numbers per map message, well under the 16 KB limit
 const PIXELS_PER_MS = 20.772 * 60 / 1000;
 // speed gates: slow, normal, fast, very fast (engine SPEED_MULTIPLIERS)
 const SPEEDS = [0.8, 1, 1.25, 1.5];
-const MODE_COUNT = 5;
+const MODE_COUNT = 6; // cube, ship, ball, UFO, wave, spider
 const COLORS = ['#bfff59', '#59d8ff', '#ff7ad9', '#ffd23d'];
 
 const $ = id => document.getElementById(id);

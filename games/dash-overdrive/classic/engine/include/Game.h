@@ -68,6 +68,9 @@ public:
     // Creator mode (the page turns it on when 1 3 5 7 0 is typed): every level
     // open, no deaths, hitboxes shown, nothing saved.
     inline bool isCreatorMode() const { return m_CreatorMode; }
+    // logged in on the page: all levels and the tower (the page says so with classic_set_full)
+    inline bool isFullVersion() const { return m_FullVersion; }
+    inline void setFullVersion(bool on) { m_FullVersion = on; }
     void setCreatorMode(bool on);
     inline bool showHitboxes() const { return m_CreatorMode && m_ShowHitboxes; }
     inline void setShowHitboxes(bool on) { m_ShowHitboxes = on; }
@@ -81,6 +84,7 @@ private:
     int m_BoughtSkins = 0;
     int m_Gifts = 0;
     bool m_CreatorMode = false;
+    bool m_FullVersion = true;
     bool m_ShowHitboxes = true;
     SDL_Texture *m_CreatorTexture = nullptr;
     SDL_Point m_MousePosition;

@@ -292,6 +292,7 @@ int LevelSelect::keysNeeded(int level) const {
 
 bool LevelSelect::isLocked(int level) const {
     if (m_Game->isCreatorMode()) return false;
+    if (!m_Game->isFullVersion() && level >= Config::LITE_LEVELS && level < Config::LEVEL_COUNT) return true;
     if (Config::isTowerFloor(level)) {
         return (level > Config::TOWER_FIRST && !isCleared(level - 1)) || keysNeeded(level) > 0;
     }
@@ -317,7 +318,9 @@ void LevelSelect::updateCoinTextures() {
     m_TotalCoinsTexture = Text::createTexture(m_Renderer, std::to_string(getTotalCoins()));
     SDL_DestroyTexture(m_LockTextTexture);
     std::string lock = "Collect " + std::to_string(coinsNeeded(m_LevelSelected)) + " more coins";
-    if (Config::isTowerFloor(m_LevelSelected)) {
+    if (!m_Game->isFullVersion() && m_LevelSelected >= Config::LITE_LEVELS && m_LevelSelected < Config::LEVEL_COUNT) {
+        lock = "Log in to play";
+    } else if (Config::isTowerFloor(m_LevelSelected)) {
         const int floor = m_LevelSelected - Config::TOWER_FIRST;
         lock = floor > 0 && !isCleared(m_LevelSelected - 1) ? "Clear " + std::to_string(floor) + "F first" : "Find " + std::to_string(keysNeeded(m_LevelSelected)) + " more keys";
     }

@@ -7,6 +7,7 @@
 #include "Config.h"
 #include "GameState.h"
 #include "Button.h"
+#include "Boss.h"
 
 class PlayingState : public GameState {
 public:
@@ -51,10 +52,14 @@ public:
     // the level checker loads tower floors it is building into this slot
     static constexpr int SIM_PLATFORMER_SLOT = 91;
     inline Player &getPlayer() { return m_Player; }
+    inline Boss &getBoss() { return m_Boss; }
+    inline const Boss &getBoss() const { return m_Boss; }
 
 private:
     static PlayingState m_PlayingState;
     Player m_Player;
+    Boss m_Boss;
+    void placeBoss();
     LevelManager m_LevelManager;
     SDL_Texture *m_LevelEndBlockTexture;
     SDL_Texture *m_ResumeTexture;
@@ -100,6 +105,11 @@ private:
     // Songs are downloaded when a level starts; wait this long (frames) before
     // starting without music.
     static constexpr float SONG_WAIT_LIMIT = 8 * 60;
+    // "1, 2, 3" before a level starts (the designer's plan 4: "레벨 시작할 때 123 하고 시작하게 해줘")
+    static constexpr float COUNT_STEP = 40;
+    static constexpr float COUNTDOWN = 3 * COUNT_STEP;
+    SDL_Texture *m_CountTextures[3] = {};
+    void renderCountdown() const;
     int m_MinY;
     Button m_ResumeButton;
     Button m_ExitButton;

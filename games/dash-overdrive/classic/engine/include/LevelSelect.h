@@ -36,6 +36,8 @@ public:
     int keysNeeded(int level) const;
     // a secret level without enough coins, or a tower floor not reached yet
     bool isLocked(int level) const;
+    // the lock text again (after logging in or out)
+    inline void refreshLock() { updateCoinTextures(); }
     void setBestPracticePercentage(int value);
     inline SDL_Texture *getLevelNameTexture() const { return m_LevelNameTexture; }
     inline static LevelSelect &get() { return m_LevelSelect; }

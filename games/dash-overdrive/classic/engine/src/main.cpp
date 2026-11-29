@@ -102,7 +102,22 @@ CLASSIC_EXPORT int classic_select_skin(int skin) {
     return 1;
 }
 
-// mode: 0 cube, 1 ship, 2 ball, 3 UFO, 4 wave
+// logged in on the page: 1 for the whole game, 0 for the lite one (levels 1-19, no tower)
+CLASSIC_EXPORT void classic_set_full(int on) {
+    game.setFullVersion(on != 0);
+    LevelSelect::get().refreshLock();
+}
+
+// mode skins: mode 1 ship, 2 ball, 3 UFO, 4 wave, 5 spider; variant 0-5
+CLASSIC_EXPORT void classic_set_mode_skin(int mode, int variant) {
+    PlayingState::get().getPlayer().setModeSkin(mode, variant);
+}
+
+CLASSIC_EXPORT int classic_mode_skin(int mode) {
+    return PlayingState::get().getPlayer().getModeSkin(mode);
+}
+
+// mode: 0 cube, 1 ship, 2 ball, 3 UFO, 4 wave, 5 spider
 CLASSIC_EXPORT void classic_set_ghost(int slot, int visible, float x, float y, float rotation, int mode, int gravity, int skin) {
     PlayingState::get().setGhost(slot, visible != 0, x, y, rotation, mode, gravity, skin);
 }
@@ -191,10 +206,13 @@ CLASSIC_EXPORT void sim_restore(int slot) {
     PlayingState::get().getPlayer().restoreSimState(simSlots[slot]);
 }
 
+// the boss (see Boss::query): 0 hp, 1 state, 2-3 waves, 4-6 marks, 7 button x, 8 room x
+CLASSIC_EXPORT float sim_boss(int what, int index) { return PlayingState::get().getBoss().query(what, index); }
+
 CLASSIC_EXPORT float sim_x() { return PlayingState::get().getPlayer().getPosition().x; }
 CLASSIC_EXPORT float sim_y() { return PlayingState::get().getPlayer().getPosition().y; }
 CLASSIC_EXPORT float sim_vy() { return PlayingState::get().getPlayer().getYVelocity(); }
-// 0 cube, 1 ship, 2 ball, 3 UFO, 4 wave
+// 0 cube, 1 ship, 2 ball, 3 UFO, 4 wave, 5 spider
 CLASSIC_EXPORT int sim_mode() { return static_cast<int>(PlayingState::get().getPlayer().getGamemode()); }
 CLASSIC_EXPORT int sim_speed() { return PlayingState::get().getPlayer().getSpeed(); }
 CLASSIC_EXPORT int sim_gravity() { return PlayingState::get().getPlayer().getGravityMultiplier(); }
