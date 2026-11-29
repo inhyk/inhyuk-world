@@ -1144,5 +1144,8 @@ window.classicSocial = {
 if (account.loggedIn) {
   startSocial();
   if (!account.user) call(() => account.me()).then(paint, () => {});
+} else {
+  // the page guessed from storage; say for sure that nobody is logged in
+  announceLogin();
 }
 paint();

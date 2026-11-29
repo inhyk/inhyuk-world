@@ -50,6 +50,7 @@ function needLogin(what) {
   window.classicSocial?.openLogin(`로그인하면 ${what}이(가) 열려!`);
   return true;
 }
+window.classicLiteLock = what => needLogin(what);
 const liteLocked = index => !isFull() && index >= LITE_LEVELS && index < CLASSIC_LEVELS.length;
 function applyFull() {
   document.body.classList.toggle('lite', !isFull());
@@ -103,12 +104,48 @@ function towerKeys() {
 
 const cleared = index => storedNumber(levelKey(100, index)) >= 100;
 
+// The clock door in front of 10F waits 15 minutes after 9F is first cleared; the engine
+// writes when (dash-classic:4, seconds), or the page does the first time it looks.
+function towerClockLeft(seconds) {
+  if (!cleared(TOWER.first + 8)) return seconds;
+  let start = storedNumber(4);
+  if (start <= 0) {
+    start = Math.floor(Date.now() / 1000);
+    try {
+      localStorage.setItem('dash-classic:4', String(start));
+    } catch {
+      // the wait starts again next time
+    }
+  }
+  return Math.max(0, start + seconds - Math.floor(Date.now() / 1000));
+}
+const clockText = left => [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(n => String(n).padStart(2, '0')).join(':');
+// what a door still needs (0: open)
+function doorNeeds([, kind, amount]) {
+  if (creator) return 0;
+  if (kind === 'coins') return Math.max(0, amount - totalCoins());
+  if (kind === 'blue') return Math.max(0, amount - towerKeys());
+  return towerClockLeft(amount);
+}
+function doorText(door) {
+  const [floor, kind, amount] = door;
+  const left = doorNeeds(door);
+  if (kind === 'coins') return left ? `🚪 코인 문 · 코인 ${amount}개 필요 (지금 ${totalCoins()}개)` : `🚪 코인 문 열림 (코인 ${amount}개)`;
+  if (kind === 'blue') return left ? `🚪 파란 코인 문 · 파란 코인 ${Math.min(towerKeys(), amount)}/${amount}` : `🚪 파란 코인 문 열림 (${amount}/${amount})`;
+  if (!cleared(TOWER.first + floor - 1)) return `🚪 ⏰ 시계 문 · ${floor}층을 깨면 ${clockText(amount)} 뒤에 열려`;
+  return left ? `🚪 ⏰ 시계 문 · ${clockText(left)} 뒤에 열려` : '🚪 ⏰ 시계 문 열림';
+}
+
 // why a tower floor is still shut ('' when it is open)
 function towerLock(floor) {
   if (creator) return '';
   if (floor > 0 && !cleared(TOWER.first + floor - 1)) return `${floor}층을 먼저 깨야 열려`;
   const door = TOWER.doors.find(([at]) => at === floor);
-  if (door && towerKeys() < door[1]) return `열쇠 문: 열쇠 ${door[1] - towerKeys()}개 더 필요해`;
+  if (door && doorNeeds(door) > 0) {
+    if (door[1] === 'coins') return `코인 문: 코인 ${doorNeeds(door)}개 더 필요해`;
+    if (door[1] === 'blue') return `파란 코인 문: 파란 코인 ${doorNeeds(door)}개 더 필요해`;
+    return `시계 문: ${clockText(doorNeeds(door))} 뒤에 열려`;
+  }
   return '';
 }
 
@@ -522,9 +559,15 @@ function buildChoices() {
   const towerCard = document.createElement('button');
   towerCard.type = 'button';
   towerCard.className = 'tower-card-open';
-  towerCard.innerHTML = '<b>🗼 DASH TOWER</b><span>10층 탑을 꼭대기까지 올라가 봐! 층마다 열쇠 3개.</span>';
+  towerCard.innerHTML = '<b>🗼 DASH TOWER</b><span>10층 탑을 꼭대기까지 올라가 봐! 층마다 파란 코인 3개, 꼭대기에는 보스!</span>';
   towerCard.addEventListener('click', () => openTower(true));
   choices.append(towerCard);
+  const mapsCard = document.createElement('button');
+  mapsCard.type = 'button';
+  mapsCard.className = 'tower-card-open maps-card-open';
+  mapsCard.innerHTML = '<b>🌐 온라인 맵</b><span>다른 사람이 만든 맵을 해 보고, 내 맵도 올려 봐!</span>';
+  mapsCard.addEventListener('click', () => window.classicMaps?.open());
+  choices.append(mapsCard);
   CLASSIC_LEVELS.forEach(([name, difficulty], index) => {
     if (isTowerFloor(index)) return;
     const group = GROUPS.find(([first]) => first === index);
@@ -613,7 +656,7 @@ function prepareSong(index) {
 }
 
 function panelOpen() {
-  return !launcher.hidden || !shop.hidden || !modesPanel.hidden || !ranksPanel.hidden || !gift.hidden || !tower.hidden || !document.getElementById('shared-map').hidden || Boolean(window.classicEditor?.isOpen()) || Boolean(window.classicOnline?.isOpen()) || Boolean(window.classicSocial?.isOpen());
+  return !launcher.hidden || !shop.hidden || !modesPanel.hidden || !ranksPanel.hidden || Boolean(window.classicMaps?.isOpen()) || !gift.hidden || !tower.hidden || !document.getElementById('shared-map').hidden || Boolean(window.classicEditor?.isOpen()) || Boolean(window.classicOnline?.isOpen()) || Boolean(window.classicSocial?.isOpen());
 }
 
 const isField = target => target instanceof HTMLElement && target.matches('input, select, textarea');
@@ -627,6 +670,8 @@ for (const type of ['keydown', 'keyup']) {
     event.stopImmediatePropagation();
     if (!gift.hidden) {
       if (type === 'keydown' && event.key === 'Escape') openGift(false);
+    } else if (window.classicMaps?.isOpen()) {
+      if (type === 'keydown' && event.key === 'Escape') window.classicMaps.close();
     } else if (!modesPanel.hidden) {
       if (type === 'keydown' && event.key === 'Escape') openModes(false);
     } else if (!ranksPanel.hidden) {
@@ -717,6 +762,10 @@ const Module = window.Module = {
   },
   classicOnLevelExit(level) {
     sendStats();
+    if (level === CUSTOM_LEVEL && window.classicMaps?.afterPlay()) {
+      window.classicEditor?.endSharedPlay();
+      return;
+    }
     // back from a friend's map: its box again, to play once more or keep it
     if (level === CUSTOM_LEVEL && window.classicEditor?.endSharedPlay() && sharedMap) {
       document.getElementById('shared-map').hidden = false;
@@ -885,7 +934,7 @@ const tower = document.getElementById('tower');
 const towerFloors = document.getElementById('tower-floors');
 let towerRun = -1; // tower floor being played, to come back to the tower after it
 function buildTower() {
-  document.getElementById('tower-keys').textContent = `🔑 열쇠 ${towerKeys()}개`;
+  document.getElementById('tower-keys').textContent = `🔵 파란 코인 ${towerKeys()}개 · 🪙 코인 ${totalCoins()}개`;
   const reward = document.getElementById('tower-reward');
   if (ready && !reward.src) reward.src = skinPicture(TOWER.skin);
   const wearing = ready ? Module._classic_player_skin() : 0;
@@ -906,7 +955,7 @@ function buildTower() {
     button.disabled = Boolean(lock);
     const keys = coinCount(index);
     const best = storedNumber(levelKey(100, index));
-    button.innerHTML = `<span class="floor-number">${floor + 1}F</span><span class="floor-info"><small class="${difficulty}">${DIFFICULTY_NAMES[difficulty]}</small><b>${done ? '깼어! ✓' : lock ? '🔒 ' + lock : best > 0 ? '최고 ' + best + '%' : '도전해 봐!'}</b></span><span class="floor-keys">${'🔑'.repeat(keys)}<i>${'·'.repeat(3 - keys)}</i></span>`;
+    button.innerHTML = `<span class="floor-number">${floor + 1}F</span><span class="floor-info"><small class="${difficulty}">${DIFFICULTY_NAMES[difficulty]}</small><b>${done ? '깼어! ✓' : lock ? '🔒 ' + lock : best > 0 ? '최고 ' + best + '%' : '도전해 봐!'}</b></span><span class="floor-keys">${'🔵'.repeat(keys)}<i>${'·'.repeat(3 - keys)}</i></span>${floor === TOWER.floors - 1 ? '<span class="floor-boss">👹 보스</span>' : ''}`;
     if (floor === here && ready) {
       const me = document.createElement('img');
       me.className = 'floor-me';
@@ -920,16 +969,30 @@ function buildTower() {
     const door = TOWER.doors.find(([at]) => at === floor);
     if (door) {
       const gate = document.createElement('li');
-      const open = creator || towerKeys() >= door[1];
-      gate.className = `door${open ? ' open' : ''}`;
-      gate.textContent = open ? `🚪 열쇠 문 열림 (열쇠 ${door[1]}개)` : `🚪 열쇠 문 · 열쇠 ${door[1]}개 필요 (지금 ${towerKeys()}개)`;
+      const open = doorNeeds(door) === 0;
+      gate.className = `door${open ? ' open' : ''}${door[1] === 'clock' ? ' clock' : ''}`;
+      gate.textContent = doorText(door);
       towerFloors.append(gate);
     }
   }
 }
+let towerTicker = 0;
 function openTower(open, focus = true) {
   if (open && needLogin('DASH TOWER')) return;
   tower.hidden = !open;
+  clearInterval(towerTicker);
+  // the clock door counts down while the tower is open
+  if (open) {
+    towerTicker = setInterval(() => {
+      const clock = TOWER.doors.find(([, kind]) => kind === 'clock');
+      const row = tower.querySelector('.door.clock');
+      if (clock && row) {
+        const wasOpen = row.classList.contains('open');
+        row.textContent = doorText(clock);
+        if (!wasOpen && doorNeeds(clock) === 0) buildTower();
+      }
+    }, 1000);
+  }
   if (open) {
     showLauncher(false);
     buildTower();

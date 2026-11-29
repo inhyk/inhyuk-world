@@ -227,11 +227,14 @@ LEVELS.push(...extraLevels());
 // keys, and the three collectibles of a floor are keys (object 204).
 export const TOWER_FIRST = LEVELS.length;
 export const TOWER_FLOORS = 10;
-export const TOWER_DOORS = [[3, 4], [6, 10], [9, 18]]; // [floor index, keys needed]
+// [floor index, what opens it, how many] (the designer's plan 4: coins, blue coins and time;
+// engine Config::TOWER_DOOR_*): 20 coins from the levels, 3 blue coins from the tower, 15 minutes after 9F
+export const TOWER_DOORS = [[3, 'coins', 20], [6, 'blue', 3], [9, 'clock', 15 * 60]];
 // each tower floor has its own song: 200 + floor
 export const TOWER_SONG = 200;
 export const TOWER_SKIN = 31;
-const TOWER_TUNES = [6, 9, 11, 13, 15, 16, 17, 19, 21, 22];
+// much harder than before (the designer's plan 4: "더 타워가 너~~~무 쉬워"): insane at the bottom, extreme demon from 5F
+const TOWER_TUNES = [12, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
 function towerPlan(song, floor) {
   let turn = floor * 3 + 1;

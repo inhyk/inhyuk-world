@@ -6,6 +6,10 @@
 #include "Storage.h"
 #include <SDL_image.h>
 #include <iostream>
+#include <ctime>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 LevelSelect LevelSelect::m_LevelSelect;
 
@@ -142,7 +146,13 @@ void LevelSelect::exit() {
 
 }
 
-void LevelSelect::update(float /*deltaTime*/) {
+void LevelSelect::update(float deltaTime) {
+    // the clock door counts down on screen
+    m_ClockRefresh -= deltaTime;
+    if (m_ClockRefresh <= 0) {
+        m_ClockRefresh = 30;
+        if (m_LevelSelected == Config::TOWER_FIRST + Config::TOWER_DOOR_FLOORS[2] && isLocked(m_LevelSelected)) updateCoinTextures();
+    }
     const bool isEscapeHeld = m_Game->isEscapeHeld();
     const bool isEscapeReleased = m_IsEscapeHeld && !isEscapeHeld;
     m_IsEscapeHeld = isEscapeHeld;
@@ -279,14 +289,34 @@ int LevelSelect::getTowerKeys() const {
     return total;
 }
 
+static int nowSeconds() {
+#ifdef __EMSCRIPTEN__
+    return static_cast<int>(EM_ASM_DOUBLE({ return Math.floor(Date.now() / 1000); }));
+#else
+    return static_cast<int>(std::time(nullptr));
+#endif
+}
+
+int LevelSelect::towerClockLeft() const {
+    const int ninth = Config::TOWER_FIRST + Config::TOWER_DOOR_FLOORS[2] - 1;
+    if (!isCleared(ninth)) return Config::TOWER_DOOR_SECONDS;
+    int start = Storage::getInt(Storage::TOWER_CLOCK, 0);
+    if (start <= 0) {
+        // 9F was cleared before this door had a clock: the wait starts now
+        start = nowSeconds();
+        Storage::setInt(Storage::TOWER_CLOCK, start);
+    }
+    const int left = start + Config::TOWER_DOOR_SECONDS - nowSeconds();
+    return left > 0 ? left : 0;
+}
+
+// what the door in front of a floor still needs: coins, blue coins or seconds (0: open)
 int LevelSelect::keysNeeded(int level) const {
     if (m_Game->isCreatorMode() || !Config::isTowerFloor(level)) return 0;
-    for (int door = 0; door < 3; door++) {
-        if (Config::TOWER_DOOR_FLOORS[door] == level - Config::TOWER_FIRST) {
-            const int needed = Config::TOWER_DOOR_KEYS[door] - getTowerKeys();
-            return needed > 0 ? needed : 0;
-        }
-    }
+    const int floor = level - Config::TOWER_FIRST;
+    if (floor == Config::TOWER_DOOR_FLOORS[0]) return std::max(0, Config::TOWER_DOOR_COINS - getTotalCoins());
+    if (floor == Config::TOWER_DOOR_FLOORS[1]) return std::max(0, Config::TOWER_DOOR_BLUE - getTowerKeys());
+    if (floor == Config::TOWER_DOOR_FLOORS[2]) return towerClockLeft();
     return 0;
 }
 
@@ -322,7 +352,14 @@ void LevelSelect::updateCoinTextures() {
         lock = "Log in to play";
     } else if (Config::isTowerFloor(m_LevelSelected)) {
         const int floor = m_LevelSelected - Config::TOWER_FIRST;
-        lock = floor > 0 && !isCleared(m_LevelSelected - 1) ? "Clear " + std::to_string(floor) + "F first" : "Find " + std::to_string(keysNeeded(m_LevelSelected)) + " more keys";
+        const int needed = keysNeeded(m_LevelSelected);
+        if (floor > 0 && !isCleared(m_LevelSelected - 1)) lock = "Clear " + std::to_string(floor) + "F first";
+        else if (floor == Config::TOWER_DOOR_FLOORS[0]) lock = "Collect " + std::to_string(needed) + " more coins";
+        else if (floor == Config::TOWER_DOOR_FLOORS[1]) lock = "Find " + std::to_string(needed) + " more blue coins";
+        else {
+            const std::string seconds = std::to_string(needed % 60);
+            lock = "Opens in " + std::to_string(needed / 60) + ":" + (seconds.size() < 2 ? "0" : "") + seconds;
+        }
     }
     m_LockTextTexture = Text::createTexture(m_Renderer, lock);
 }

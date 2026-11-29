@@ -5,6 +5,7 @@
 #include "LevelManager.h"
 #include "LevelSelect.h"
 #include "Text.h"
+#include "Storage.h"
 #include <SDL_image.h>
 #include <string>
 #include <fstream>
@@ -442,6 +443,12 @@ void PlayingState::updateEndLevel(float deltaTime) {
             LevelSelect::get().setBestPracticePercentage(100);
         } else {
             const bool firstClear = !LevelSelect::get().isCleared(m_Level);
+            if (firstClear && m_Level == Config::TOWER_FIRST + Config::TOWER_DOOR_FLOORS[2] - 1) {
+                // the clock door in front of 10F starts waiting now
+#ifdef __EMSCRIPTEN__
+                Storage::setInt(Storage::TOWER_CLOCK, static_cast<int>(EM_ASM_DOUBLE({ return Math.floor(Date.now() / 1000); })));
+#endif
+            }
             LevelSelect::get().setBestPercentage(100);
             // coins only count when the level is finished without practice
             LevelSelect::get().saveCoins(m_Player.getCoins());

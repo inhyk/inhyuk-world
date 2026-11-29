@@ -650,6 +650,12 @@
       else if (event.key === 'ArrowDown') scrollRows(rowScroll - 1);
     },
     levelText,
+    // online maps (online-maps.mjs): play one from the server, and a line of news in the map maker
+    playData: data => playShared(fromData(data)),
+    say(text) {
+      savedLabel.textContent = text;
+      window.showToast?.(text);
+    },
     // for the online race: the saved map, and turning a received one into a level
     map: () => ({cells: [...map.cells].map(([key, id]) => [...key.split(',').map(Number), id]), song: map.song, colors: map.colors}),
     slot: () => slot + 1,

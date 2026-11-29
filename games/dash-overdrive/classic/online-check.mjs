@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
 // NET_URL=default uses the real room server (only for one check after a deploy)
 const net = process.env.NET_URL || 'http://127.0.0.1:8787';
-const url = `${base}/play/dash-overdrive/classic/index.html${net === 'default' ? '' : `?net=${net}`}`;
+const url = `${base}/play/dash-overdrive/classic/index.html?full=1${net === 'default' ? '' : `&net=${net}`}`;
 const browser = await chromium.launch({headless: true});
 const errors = [];
 async function player(skin) {
@@ -17,6 +17,8 @@ async function player(skin) {
   await page.addInitScript(s => localStorage.setItem('dash-classic:1', String(s)), skin);
   await page.goto(url);
   await page.waitForFunction(() => window.render_classic_status && JSON.parse(window.render_classic_status()).ready && window.classicOnline, null, {timeout: 60000});
+  // the Christmas present box opens for new players until the end of 2026
+  if (await page.locator('#gift').isVisible()) await page.click('#gift-close');
   return page;
 }
 const a = await player(0);

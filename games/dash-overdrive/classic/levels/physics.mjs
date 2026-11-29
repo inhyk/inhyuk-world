@@ -79,6 +79,10 @@ export const OBJECTS = {
   214: {type: 'speed', speed: 1, hitbox: [5, -60, 100, 270], w: 110, h: 150},
   215: {type: 'speed', speed: 2, hitbox: [5, -60, 100, 270], w: 110, h: 150},
   216: {type: 'speed', speed: 3, hitbox: [5, -60, 100, 270], w: 110, h: 150},
+  // spider portal (plan 4; only the map maker has it, the built levels do not use it)
+  217: {type: 'spiderPortal', hitbox: [-4, -4, 136, 344], w: 132, h: 335},
+  // the boss room's left edge on the tower's top floor (engine Boss::MARKER_ID): no hitbox
+  230: {type: 'deco', w: 120, h: 120},
   220: {type: 'pinkOrb', hitbox: [-12, -12, 144, 144], w: 120, h: 120},
   221: {type: 'blueOrb', hitbox: [-12, -12, 144, 144], w: 120, h: 120},
   222: {type: 'pinkPad', hitbox: [-10, 0, 100, 16], w: 100, h: 16},
