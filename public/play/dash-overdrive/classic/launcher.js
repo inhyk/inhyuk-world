@@ -6,7 +6,7 @@ const VERSION = 'classic-original-16';
 // [name, difficulty, song] for levels 1-100, written by levels/level-list.mjs
 const CLASSIC_LEVELS = window.CLASSIC_LEVEL_LIST;
 // groups in the level picker
-const GROUPS = [[0, '1~15단계'], [15, '비밀 단계 16~20 · 코인으로 열려'], [20, '21단계'], [21, '새 단계 22~40 · 데몬 · 처음부터 열려 있어'], [40, '새 단계 41~100 · 익스트림 데몬']];
+const GROUPS = [[0, '1~15단계'], [15, '비밀 단계 16~20 · 코인으로 열려'], [20, '21단계'], [21, '새 단계 22~40 · 데몬 · 처음부터 열려 있어'], [40, '새 단계 41~100 · 익스트림 데몬'], [110, '마지막 레벨 · 탑 다음 · 가장 어려워']];
 const DIFFICULTY_NAMES = {easy: '쉬움', normal: '보통', hard: '어려움', harder: '더 어려움', insane: '아주 어려움', demon: '데몬', extreme: '익스트림 데몬', secret: '비밀 단계'};
 // secret levels 16-20 open at 10 to 50 coins (engine: Config::SECRET_COINS)
 const SECRET_FIRST = 15;
@@ -89,9 +89,9 @@ function storedNumber(key) {
 
 function totalCoins() {
   let total = 0;
-  // the tower's keys are not coins
-  for (let index = 0; index < TOWER.first; index++) {
-    total += coinCount(index);
+  // the tower's blue coins are not coins (BLACK ECLIPSE after the tower counts)
+  for (let index = 0; index < CLASSIC_LEVELS.length; index++) {
+    if (!isTowerFloor(index)) total += coinCount(index);
   }
   return total;
 }
@@ -583,7 +583,8 @@ function buildChoices() {
     button.dataset.level = String(index + 1);
     const number = document.createElement('span');
     number.className = 'number';
-    number.textContent = String(index + 1).padStart(2, '0');
+    // BLACK ECLIPSE comes after the tower's floors: a star instead of its number
+    number.textContent = index >= TOWER.first + TOWER.floors ? '★' : String(index + 1).padStart(2, '0');
     const content = document.createElement('span');
     content.className = 'choice-content';
     const label = document.createElement('small');

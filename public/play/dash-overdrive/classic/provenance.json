@@ -19,9 +19,9 @@
   "levels": "games/dash-overdrive/classic/levels/generate.mjs",
   "check": "games/dash-overdrive/classic/levels/verify.mjs"
  },
- "packageBytes": 8598574,
- "packageSha256": "ed39ba417077f5746110326f8f80210374f7cfe629ce0608e46e04c7e25e9c27",
- "wasmSha256": "7be130572f40ad47c4330267c09d953b74e1aa0372717463b9289c12d7cd905e",
+ "packageBytes": 8656030,
+ "packageSha256": "d149519d769c9e73ac2d01a5c01f1463261d1a1304fb6a420db8de646e444b81",
+ "wasmSha256": "6a285b1a3586e0c0a828e89b4eecd25368540aa91bd772632af5b4dcd0706fb3",
  "levels": [
   {
    "level": 1,
@@ -900,8 +900,16 @@
    "name": "DASH TOWER 10F",
    "bpm": 138.48,
    "songSeconds": 84.055,
-   "objects": 1121,
+   "objects": 1122,
    "sha256": "60dc642bd28b4c8f56384e9115e775a106f3818e6915db908def18e34942b4f8"
+  },
+  {
+   "level": 111,
+   "name": "BLACK ECLIPSE",
+   "bpm": 178.05,
+   "songSeconds": 108.509,
+   "objects": 3148,
+   "sha256": "f4adb4b365cfba38fe3976c350457b89388de82760a18606a9155fc4f6df3e11"
   }
  ]
 }

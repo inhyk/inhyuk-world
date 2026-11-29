@@ -59,7 +59,7 @@ try {
   await b.click('.map-row button:has-text("좋아요")');
   await b.waitForSelector('.map-row button:has-text("좋아요 취소")');
   await b.click('.map-row button:has-text("해 보기")');
-  await b.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+  await b.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
   const objects = await b.evaluate(() => Module._sim_end_x());
   assert.ok(objects > 1500, 'the online map is loaded');
   await b.evaluate(() => Module._classic_go_title());

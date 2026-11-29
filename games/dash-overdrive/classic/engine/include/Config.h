@@ -2,7 +2,7 @@
 
 namespace Config {
 
-constexpr int LEVEL_COUNT = 110;
+constexpr int LEVEL_COUNT = 111; // 100 levels, the tower's 10 floors, BLACK ECLIPSE
 // Levels 16-20 are secret: they open with coins. Level 21 (DASH AND RUN) and
 // levels 22-100 (the designer's plan 3) are open.
 // DASH TOWER: ten floors after level 100. A floor opens when the floor below is

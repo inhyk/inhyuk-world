@@ -2280,6 +2280,14 @@ function styleFor(bpm, wanted, r) {
   }
 }
 
+// BLACK ECLIPSE, the last level (song 210). The designer asked for another game's famous level
+// "완전 똑같이"; it is not copied, and he chose a new level of our own instead (2026-11-29):
+// a long, dark, very fast metal song made here.
+{
+  const base = newSong(210, 'BLACK ECLIPSE', 9001, { tempos: [178.05], minBars: 68, maxBars: 84 });
+  SONGS[210] = styledSong({ ...base, difficulty: 'final' }, 'metal', 9001);
+}
+
 // ------------------------------------------------------------------ verification
 function decode(file, mono = true) {
   const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', file, '-ac', mono ? '1' : '2', '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });

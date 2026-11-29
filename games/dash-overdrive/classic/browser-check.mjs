@@ -97,7 +97,7 @@ try {
     assert.match(text, /^kS29,1_\d+_2_\d+_3_\d+,kS30,/);
     assert.equal(text.split(';').filter(row => row.startsWith('1,1,')).length, 2);
     await page.click('#editor-test');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     await page.evaluate(() => Module._classic_go_title());
     await page.waitForFunction(() => JSON.parse(window.render_classic_status()).editor);
     // no height limit: place a block high up
@@ -161,7 +161,7 @@ try {
     assert.deepEqual(await page.evaluate(() => window.classicEditor.map().cells.map(([c, r, id]) => `${c},${r},${id}`).sort()), newMap, 'share code keeps the new objects');
     // play it (creator mode so nothing stops the run) and watch the speed, mode and gravity change
     await page.click('#editor-test');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     await page.evaluate(() => { Module._classic_set_creator(1); Module._classic_set_hitboxes(0); });
     const seen = await page.evaluate(() => new Promise(resolve => {
       const result = {modes: new Set(), speeds: new Set(), gravities: new Set()};
@@ -227,7 +227,7 @@ try {
     await page.mouse.move(grid.x + (20 - 14 + 0.5) * cell, grid.y + (10 - 3 + 0.5) * cell);
     await page.waitForTimeout(100);
     await page.keyboard.press('KeyV');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     const start = await page.evaluate(() => ({x: Module._sim_x(), y: Module._sim_y(), mode: Module._sim_mode(), speed: Module._sim_speed()}));
     assert.ok(Math.abs(start.x - 20 * 120) < 130, `starts at column 20 (x ${start.x})`);
     assert.equal(start.mode, 1, 'the ship portal before it is taken');
@@ -243,7 +243,7 @@ try {
     await page.waitForFunction(() => JSON.parse(window.render_classic_status()).editor);
     // the usual ▶ button starts at the beginning again
     await page.click('#editor-test');
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     const usual = await page.evaluate(() => ({x: Module._sim_x(), mode: Module._sim_mode()}));
     assert.ok(usual.x < 0, `usual start (x ${usual.x})`);
     assert.equal(usual.mode, 0);
@@ -293,7 +293,7 @@ try {
       window.classicEditor.open();
       document.getElementById('editor-test').click();
     });
-    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 111);
+    await page.waitForFunction(() => JSON.parse(window.render_classic_status()).level === 112);
     await page.waitForFunction(() => Module._sim_mode() === 5, null, {timeout: 15000});
     await page.waitForTimeout(300);
     const floor = await page.evaluate(() => Module._sim_y());

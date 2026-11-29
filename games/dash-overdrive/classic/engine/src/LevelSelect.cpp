@@ -271,7 +271,9 @@ void LevelSelect::saveCoins(int coins) {
 
 int LevelSelect::getTotalCoins() const {
     int total = 0;
-    for (int i = 0; i < Config::TOWER_FIRST; i++) {
+    // every level's coins, not the tower's blue coins (BLACK ECLIPSE comes after the tower)
+    for (int i = 0; i < Config::LEVEL_COUNT; i++) {
+        if (Config::isTowerFloor(i)) continue;
         for (int bit = 0; bit < 3; bit++) {
             total += (m_Coins[i] >> bit) & 1;
         }
