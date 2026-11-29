@@ -350,3 +350,90 @@ test('deleteAccount on a server that does not know it yet fails with 404 and kee
   await assert.rejects(() => account.deleteAccount('1234'), error => error.status === 404);
   assert.equal(account.loggedIn, true);
 });
+
+test('online map calls hit the right endpoints and keep only the map fields', async () => {
+  const item = { id: 12, number: 3, maker: { id: 2, nickname: '민준' }, song: 1, colors: 0, blocks: 2, plays: 0, likes: 0, created: 5, liked: false, mine: false };
+  const { options, calls } = setup({
+    'POST /maps/dash-classic': () => [201, { map: { ...item, mine: true } }],
+    'GET /maps/dash-classic': () => [200, { sort: 'likes', page: 1, maps: [item], more: false }],
+    'GET /maps/dash-classic/mine': () => [200, { maps: [{ ...item, hidden: true }], max: 20 }],
+    'GET /maps/dash-classic/12': () => [200, { map: { ...item, data: { cells: [[0, 0, 1]], song: 1, colors: 0 } } }],
+    'POST /maps/dash-classic/12/play': () => [200, { counted: true, plays: 1 }],
+    'POST /maps/dash-classic/12/like': () => [200, { liked: true, likes: 1 }],
+    'DELETE /maps/dash-classic/12/like': () => [200, { liked: false, likes: 0 }],
+    'DELETE /maps/dash-classic/12': () => [200, { ok: true }],
+    'POST /reports': () => [201, { id: 9 }],
+  });
+  const account = new Account(options);
+  await account.login('인혁', '1234');
+  const social = new Social(account);
+  const editorMap = { cells: [[0, 0, 1], [1, 0, 2]], song: 1, colors: 0, name: '버리는 칸' };
+  assert.deepEqual(await social.uploadMap('dash-classic', editorMap), { ...item, mine: true });
+  assert.deepEqual(calls.at(-1), { method: 'POST', path: '/maps/dash-classic', body: { cells: [[0, 0, 1], [1, 0, 2]], song: 1, colors: 0 }, auth: 'Bearer tok-1' });
+  await social.maps('dash-classic');
+  assert.equal(calls.at(-1).path, '/maps/dash-classic?sort=new&page=0');
+  assert.deepEqual(await social.maps('dash-classic', { sort: 'likes', page: 1 }), { sort: 'likes', page: 1, maps: [item], more: false });
+  assert.equal(calls.at(-1).path, '/maps/dash-classic?sort=likes&page=1');
+  assert.deepEqual(await social.myMaps('dash-classic'), { maps: [{ ...item, hidden: true }], max: 20 });
+  assert.deepEqual((await social.map('dash-classic', 12)).data, { cells: [[0, 0, 1]], song: 1, colors: 0 });
+  assert.deepEqual(await social.playMap('dash-classic', 12), { counted: true, plays: 1 });
+  assert.deepEqual(await social.likeMap('dash-classic', 12), { liked: true, likes: 1 });
+  assert.deepEqual(await social.unlikeMap('dash-classic', 12), { liked: false, likes: 0 });
+  assert.deepEqual(await social.deleteMap('dash-classic', 12), { ok: true });
+  assert.deepEqual(await social.reportMap('dash-classic', 12, 2, '이상한 그림'), { id: 9 });
+  assert.deepEqual(calls.at(-1).body, { target: 2, context: { kind: 'map', game: 'dash-classic', map: 12 }, reason: '이상한 그림' });
+  assert.deepEqual(calls.slice(1).map(c => `${c.method} ${c.path}`), [
+    'POST /maps/dash-classic', 'GET /maps/dash-classic?sort=new&page=0', 'GET /maps/dash-classic?sort=likes&page=1', 'GET /maps/dash-classic/mine',
+    'GET /maps/dash-classic/12', 'POST /maps/dash-classic/12/play', 'POST /maps/dash-classic/12/like', 'DELETE /maps/dash-classic/12/like',
+    'DELETE /maps/dash-classic/12', 'POST /reports',
+  ]);
+});
+
+test('online map errors keep the details the game needs, and a missing map stays not-found', async () => {
+  let answer = [409, { error: 'same-map', id: 4, number: 2 }];
+  const { options } = setup({ 'POST /maps/dash-classic': () => answer, 'GET /maps/dash-classic/7': () => [404, { error: 'not-found' }] });
+  const account = new Account(options);
+  await account.login('인혁', '1234');
+  const social = new Social(account);
+  const map = { cells: [[0, 0, 1]], song: 0, colors: 0 };
+  await assert.rejects(social.uploadMap('dash-classic', map), e => e instanceof NetError && e.code === 'same-map' && e.status === 409 && e.map.id === 4 && e.map.number === 2 && e.message === SOCIAL_MESSAGES['same-map']);
+  answer = [409, { error: 'map-limit', max: 20 }];
+  await assert.rejects(social.uploadMap('dash-classic', map), { code: 'map-limit', max: 20, message: SOCIAL_MESSAGES['map-limit'] });
+  answer = [400, { error: 'empty-map' }];
+  await assert.rejects(social.uploadMap('dash-classic', map), { code: 'empty-map', message: '블록을 하나 이상 놓아야 올릴 수 있어.' });
+  await assert.rejects(social.map('dash-classic', 7), { code: 'not-found', status: 404 });
+});
+
+test('an old server that does not know online maps gives no-maps, in node (404) and in a browser (CORS makes fetch fail)', async () => {
+  // 예전 서버는 모르는 길에 JSON 이 아닌 404 'not found' 를 준다
+  const oldServer = async url => (url.includes('/maps/')
+    ? { ok: false, status: 404, json: async () => { throw new SyntaxError('not json'); } }
+    : { ok: true, status: 200, json: async () => ({ token: 'tok-1', user: { id: 1, nickname: '인혁' } }) });
+  const account = new Account({ server: 'wss://net.test', fetch: oldServer, storage: memoryStorage() });
+  await account.login('인혁', '1234');
+  const social = new Social(account);
+  await assert.rejects(social.maps('dash-classic'), e => e instanceof NetError && e.code === 'no-maps' && e.message === '온라인 맵은 게임 서버가 새 버전이 되면 쓸 수 있어.');
+  await assert.rejects(social.uploadMap('dash-classic', { cells: [[0, 0, 1]], song: 0, colors: 0 }), { code: 'no-maps' });
+
+  // 브라우저에서는 그 404 에 CORS 머리글이 없어 fetch 가 실패한다. /me 가 되면 서버는 살아 있으니 no-maps.
+  let meAnswer = 'ok';
+  const paths = [];
+  const browser = async url => {
+    const path = url.replace('https://net.test', '');
+    paths.push(path);
+    if (path.startsWith('/maps/')) throw new TypeError('Failed to fetch');
+    if (meAnswer === 'down') throw new TypeError('Failed to fetch');
+    if (meAnswer === 'logged-out') return { ok: false, status: 401, json: async () => ({ error: 'login-required' }) };
+    return { ok: true, status: 200, json: async () => ({ token: 'tok-1', user: { id: 1, nickname: '인혁', created: 1 } }) };
+  };
+  const account2 = new Account({ server: 'wss://net.test', fetch: browser, storage: memoryStorage() });
+  await account2.login('인혁', '1234');
+  const social2 = new Social(account2);
+  await assert.rejects(social2.myMaps('dash-classic'), { code: 'no-maps' });
+  assert.deepEqual(paths.slice(-2), ['/maps/dash-classic/mine', '/me']);
+  meAnswer = 'down'; // 정말 인터넷이 끊겼으면 network 그대로
+  await assert.rejects(social2.likeMap('dash-classic', 3), { code: 'network', message: SOCIAL_MESSAGES.network });
+  meAnswer = 'logged-out'; // 로그인이 풀렸으면 그것부터 알린다
+  await assert.rejects(social2.playMap('dash-classic', 3), { code: 'login-required' });
+  assert.equal(account2.loggedIn, false);
+});

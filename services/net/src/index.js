@@ -8,7 +8,7 @@
 // 관전하는 사람이 보낼 수 있는 것은 관전 채팅({ chat })과 응원({ t:'cheer', k: 번호, to: 자리 }) 둘뿐이고,
 // 두 사람과 다른 관전자에게 { t:'wmsg', from, user:{ id, nickname }, data } 로 따로 전한다 (아래 fromWatcher).
 // 결과 보고: 관계자 방의 두 사람은 대전이 끝나면 { t:'report', n, won } 을 보낸다. 둘이 같으면(한 사람만 보냈으면 방이 빌 때) 온라인 승리 1개.
-// 계정, 친구, 1:1 대화, 차단, 신고는 social.js, 게임 저장은 saves.js, 랭킹과 관전 목록은 stats.js,
+// 계정, 친구, 1:1 대화, 차단, 신고는 social.js, 게임 저장은 saves.js, 랭킹과 관전 목록은 stats.js, 온라인 맵은 maps.js,
 // 접속 상태와 초대는 lobby.js, 랜덤 매칭은 match.js, 관리 페이지는 admin.js.
 import { DurableObject } from 'cloudflare:workers';
 import { allowedOrigin, cors, json, HttpError, internalRequest, readJson, clientIp } from './http.js';
@@ -21,6 +21,7 @@ import * as auth from './auth.js';
 import * as social from './social.js';
 import * as saves from './saves.js';
 import * as stats from './stats.js';
+import * as maps from './maps.js';
 import { handleAdmin } from './admin.js';
 
 // 이 파일은 Worker 의 시작점이라 default 와 Durable Object 클래스만 내보낸다.
@@ -79,6 +80,15 @@ const ROUTES = [
   ['PUT', 'stats/:game', stats.putStats],
   ['GET', 'rankings/:game', stats.rankings],
   ['GET', 'matches/:game', stats.matches],
+  // 온라인 맵 (maps.js). 'mine' 이 ':id' 보다 먼저 와야 한다.
+  ['GET', 'maps/:game', maps.list],
+  ['POST', 'maps/:game', maps.upload],
+  ['GET', 'maps/:game/mine', maps.mine],
+  ['GET', 'maps/:game/:id', maps.get],
+  ['DELETE', 'maps/:game/:id', maps.remove],
+  ['POST', 'maps/:game/:id/play', maps.play],
+  ['POST', 'maps/:game/:id/like', maps.like],
+  ['DELETE', 'maps/:game/:id/like', maps.unlike],
 ];
 
 function route(method, parts) {

@@ -3,6 +3,7 @@ import { json, fail, readJson, now, userId } from './http.js';
 import { requireUser, limit, publicUser, cleanNickname } from './auth.js';
 import { filterText, DM_MAX } from './filter.js';
 import { GAME_RE, CODE_RE, WORLD_RE, roomStub, worldStub, worldOpen } from './rooms.js';
+import { mapSummary } from './maps.js';
 
 const DM_PER_MINUTE = 20;
 const PAGE = 50;
@@ -320,9 +321,10 @@ function clientMessages(value) {
     .map(text => ({ text: [...text].slice(0, REPORT_TEXT_MAX).join('') }));
 }
 
-// POST /reports { target, context: { kind: 'dm'|'room'|'world'|'profile', game, room, world }, reason, messages }
+// POST /reports { target, context: { kind: 'dm'|'room'|'world'|'map'|'profile', game, room, world, map }, reason, messages }
 // 서버가 직접 증거를 모은다: 1:1 대화는 두 사람 사이 마지막 50개, 대전 채팅은 그 방이 기억하는 마지막 50줄,
-// 같이 쓰는 세계(world)의 채팅은 그 세계가 기억하는 마지막 50줄.
+// 같이 쓰는 세계(world)의 채팅은 그 세계가 기억하는 마지막 50줄, 온라인 맵(map)은 그 맵의 요약(번호, 블록 수 등).
+// 맵 신고의 target 은 그 맵을 만든 사람이다 (아니면 404). 관리 페이지에서 그 맵을 그림으로 보고 숨길 수 있다.
 // 신고한 사람이 보낸 messages 는 따로(client_messages) 저장한다.
 export async function report(request, env) {
   const me = await requireUser(request, env);
@@ -332,7 +334,7 @@ export async function report(request, env) {
   const targetRow = await findUser(env, target);
   if (!targetRow) fail(404, 'not-found');
   await limit(env, `report:${me.id}`, 60 * 60 * 1000, REPORTS_PER_HOUR);
-  const kind = ['dm', 'room', 'world', 'profile'].includes(body.context?.kind) ? body.context.kind : 'profile';
+  const kind = ['dm', 'room', 'world', 'map', 'profile'].includes(body.context?.kind) ? body.context.kind : 'profile';
   const context = { kind };
   let evidence;
   if (kind === 'dm') {
@@ -358,6 +360,16 @@ export async function report(request, env) {
     evidence = log.users.includes(me.id)
       ? { lines: log.lines, users: log.users, targetWasThere: log.users.includes(target) }
       : { error: 'not-in-world' };
+  } else if (kind === 'map') {
+    const game = String(body.context.game ?? ''), map = Number(body.context.map);
+    if (!GAME_RE.test(game) || !Number.isSafeInteger(map) || map <= 0) fail(400, 'bad-map');
+    const row = await mapSummary(env, map);
+    if (!row || row.game !== game || row.user_id !== target) fail(404, 'not-found');
+    Object.assign(context, { game, map });
+    evidence = {
+      nickname: targetRow.nickname,
+      map: { id: row.id, game: row.game, number: row.number, blocks: row.blocks, song: row.song, colors: row.colors, plays: row.plays, likes: row.likes, created: row.created },
+    };
   } else {
     evidence = { nickname: targetRow.nickname };
   }

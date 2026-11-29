@@ -7,6 +7,7 @@
 //   social.live();                               // 접속 상태와 알림 받기 (끊기면 다시 붙음)
 //   const { room, opponent } = await social.findMatch('puyo-tower', roomHooks);
 //   const save = await account.loadSave('jelly-tower');      // 게임 저장 (다른 기기에서 이어 하기)
+//   const { maps } = await social.maps('dash-classic');      // 온라인 맵 (다른 사람이 만든 맵)
 import { Room, DEFAULT_SERVER, httpBase, wsBase, defaultConnect, PING } from './index.mjs';
 
 const STORAGE_KEY = 'inhyuk-net-session';
@@ -44,6 +45,16 @@ export const SOCIAL_MESSAGES = {
   'bad-game': '게임 이름이 잘못됐어.',
   'bad-stats': '기록이 이상해.',
   'bad-board': '랭킹 종류가 잘못됐어.',
+  // 온라인 맵
+  'no-maps': '온라인 맵은 게임 서버가 새 버전이 되면 쓸 수 있어.',
+  'bad-map': '이 맵은 올릴 수 없어. 맵이 망가졌을 수 있어.',
+  'empty-map': '블록을 하나 이상 놓아야 올릴 수 있어.',
+  'same-map': '이 맵은 벌써 올렸어.',
+  'map-limit': '맵은 20개까지 올릴 수 있어. 예전 맵을 지우고 올려 줘.',
+  'own-map': '내 맵에는 좋아요를 누를 수 없어.',
+  'not-owner': '내가 만든 맵만 지울 수 있어.',
+  'bad-sort': '맵 목록 순서가 잘못됐어.',
+  'bad-page': '더 볼 맵이 없어.',
 };
 const message = code => SOCIAL_MESSAGES[code] ?? SOCIAL_MESSAGES.server;
 
@@ -98,7 +109,9 @@ export class Account {
       const code = data?.error ?? 'server';
       if (code === 'login-required' || code === 'suspended') this.save('', null);
       const extra = code === 'suspended' ? { reason: data.reason ?? '' }
-        : code === 'conflict' ? { server: { data: data.data ?? null, revision: data.revision ?? 0, updated: data.updated ?? null } } : {};
+        : code === 'conflict' ? { server: { data: data.data ?? null, revision: data.revision ?? 0, updated: data.updated ?? null } }
+        : code === 'same-map' ? { map: { id: data.id, number: data.number } }
+        : code === 'map-limit' ? { max: data.max } : {};
       throw new NetError(code, response.status, extra);
     }
     return data;
@@ -212,7 +225,45 @@ export class Social {
     return room;
   }
 
-  // ---- 신고 ----  context: { kind: 'dm' } 또는 { kind: 'room', game, room: 방 코드 }
+  // ---- 온라인 맵 ----
+  // 맵 만들기에서 만든 맵 { cells: [[c, r, id], ...], song, colors } 을 올린다 → 새 맵 { id, number, maker, blocks, ... }
+  // 맵에는 글을 넣지 않는다 (숫자만). 실패: 'empty-map', 'bad-map', 'same-map'(error.map 에 { id, number }), 'map-limit'(20개),
+  // 'rate'(1시간에 10번), 예전 서버면 'no-maps'.
+  async uploadMap(game, { cells, song, colors }) { return (await this.mapReq('POST', `/maps/${game}`, { cells, song, colors })).map; }
+  // 다른 사람들 맵 목록. sort: 'new'(새로운 순) | 'likes'(좋아요 많은 순) | 'plays'(많이 해 본 순), page: 0 부터 (한 쪽에 20개)
+  // → { sort, page, maps: [{ id, number, maker: { id, nickname }, song, colors, blocks, plays, likes, created, liked, mine }], more }
+  maps(game, { sort = 'new', page = 0 } = {}) { return this.mapReq('GET', `/maps/${game}?sort=${encodeURIComponent(sort)}&page=${page}`); }
+  // 내가 올린 맵 → { maps: [...목록 모양, hidden], max: 20 } (관리자가 숨긴 맵은 hidden: true)
+  myMaps(game) { return this.mapReq('GET', `/maps/${game}/mine`); }
+  // 맵 하나 (해 볼 때) → { ...목록 모양, data: { cells, song, colors } }. 숨겼거나 지웠으면 'not-found'.
+  async map(game, id) { return (await this.mapReq('GET', `/maps/${game}/${id}`)).map; }
+  // 해 봤다고 알린다 (사람마다 맵마다 한 번만 센다, 내 맵은 세지 않는다) → { counted, plays }
+  playMap(game, id) { return this.mapReq('POST', `/maps/${game}/${id}/play`); }
+  // 좋아요 → { liked: true, likes }, 취소 → { liked: false, likes }. 내 맵에는 'own-map'.
+  likeMap(game, id) { return this.mapReq('POST', `/maps/${game}/${id}/like`); }
+  unlikeMap(game, id) { return this.mapReq('DELETE', `/maps/${game}/${id}/like`); }
+  // 내 맵 지우기 → { ok }. 남의 맵이면 'not-owner'.
+  deleteMap(game, id) { return this.mapReq('DELETE', `/maps/${game}/${id}`); }
+  // 맵 신고. makerId 는 목록의 maker.id (그 맵을 만든 사람)
+  reportMap(game, mapId, makerId, reason) { return this.report({ target: makerId, context: { kind: 'map', game, map: mapId }, reason }); }
+
+  // 맵 길을 부른다. 예전 서버(맵을 모름)면 NetError('no-maps').
+  // 예전 서버는 모르는 길에 JSON 이 아닌 404 'not found' 를 준다. 브라우저에서는 그 404 에 CORS 머리글이 없어서
+  // fetch 자체가 실패(network)하므로, 그때는 /me 를 한 번 물어봐서 서버가 살아 있으면 'no-maps' 로 본다.
+  async mapReq(method, path, body) {
+    try { return await this.req(method, path, body); } catch (error) {
+      if (!(error instanceof NetError)) throw error;
+      if (error.status === 404 && error.code === 'server') throw new NetError('no-maps', 404);
+      if (error.code !== 'network') throw error;
+      try { await this.req('GET', '/me'); } catch (probe) {
+        if (probe instanceof NetError && probe.code !== 'network') throw probe;
+        throw error;
+      }
+      throw new NetError('no-maps');
+    }
+  }
+
+  // ---- 신고 ----  context: { kind: 'dm' } 또는 { kind: 'room', game, room: 방 코드 } 또는 { kind: 'map', game, map: 맵 번호 }
   report({ target, context, reason, messages }) { return this.req('POST', '/reports', { target, context, reason, messages }); }
 
   // ---- 실시간 알림 (/live) ----
