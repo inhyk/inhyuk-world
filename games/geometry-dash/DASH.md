@@ -34,3 +34,20 @@ node games/geometry-dash/dash-browser-check.mjs
 ```
 
 브라우저 검사는 위 독립 서버, `tools/node_modules/playwright`, Chrome이 필요하다. `DASH_TEST_URL`, `DASH_SCREENSHOTS`, `PLAYWRIGHT_PATH`로 주소, 캡처 경로, Playwright 경로를 바꿀 수 있다. 엔진의 `manual=1` 도구 인터페이스는 테스트에서만 사용하며, 일반 플레이에는 적용하지 않는다.
+
+## Deadlocked 원본 맵
+
+공식 20번 Deadlocked도 같은 엔진으로 실행한다. `/play/geometry-dash/deadlocked` 또는 독립 서버의 `/geometry-dash/deadlocked/index.html`에서 시작한다. 기존 코스 목록과 Dash 시작 화면에서도 들어갈 수 있다.
+
+- 원본 오브젝트 19,494개, 코인 3개, 최대 x=35,295.
+- 압축 맵 140,677바이트, SHA-256 `3084f80e992a7420b2292e0e7b8e1bb294d60993d98d3ef7d39088ed87f43679`.
+- 해제 데이터 739,125바이트, SHA-256 `1acacff961e584117a7016d6cd23af61e42f52df72dafb782bd6cc4b7c9b4a70`.
+- Dash와 같은 고정 upstream 커밋에서 맵, 원곡, 배경과 바닥 이미지 5개, 총 1,874,233바이트를 추가했다. 공통 엔진과 기존 에셋을 재사용한다.
+- 재시작, 일반/연습 전환, 체크포인트, 전체 화면을 지원한다. 비공식 엔진의 물리와 일부 효과 차이는 Dash와 동일하게 적용된다. 일반 모드 전체 완주는 이번 변경에서 검증하지 않았다.
+
+```sh
+node --test games/geometry-dash/core.test.mjs games/geometry-dash/dash.test.mjs games/geometry-dash/deadlocked.test.mjs
+DASH_TEST_URL=http://localhost:5196/geometry-dash/deadlocked/index.html node games/geometry-dash/dash-browser-check.mjs
+```
+
+브라우저 검사는 레벨에 맞는 원본 오브젝트 개수, 시작/중간/끝 좌표의 화면 로드, 키보드, 원곡, 연습 모드와 모바일 터치를 확인한다.

@@ -1,14 +1,17 @@
+import { LEVELS } from './levels.mjs';
 const $=id=>document.getElementById(id);
 const frame=$('engine');
+const level=LEVELS[Number(document.body.dataset.level||22)];
+const engineURL=new URL('engine/index.html',import.meta.url);
 let practice=false,poll=null,timeout=null,booting=false;
 function stopWatching(){clearInterval(poll);clearTimeout(timeout);poll=null;timeout=null;}
 function fail(message){stopWatching();booting=false;frame.hidden=true;$('launch').hidden=false;$('start').disabled=false;$('start').textContent='다시 불러오기';$('status').textContent=message;}
 function openLevel(usePractice=false){
   stopWatching();practice=usePractice;booting=true;
-  $('start').disabled=true;$('start').textContent='불러오는 중…';$('status').textContent='원본 Dash 맵과 그림, 음악을 불러오고 있어요.';
+  $('start').disabled=true;$('start').textContent='불러오는 중…';$('status').textContent=`원본 ${level.name} 맵과 그림, 음악을 불러오고 있어요.`;
   $('launch').hidden=false;frame.hidden=false;
   $('restart').disabled=true;$('practice').disabled=true;
-  frame.src=`engine/index.html?level=22${practice?'&practice=1':''}`;
+  const target=new URL(engineURL);target.searchParams.set('level',String(level.id));if(practice)target.searchParams.set('practice','1');frame.src=target.href;
   timeout=setTimeout(()=>fail('불러오기가 오래 걸려요. 다시 불러오기를 눌러 주세요.'),45000);
 }
 frame.addEventListener('load',()=>{
@@ -19,7 +22,7 @@ frame.addEventListener('load',()=>{
       const doc=frame.contentDocument,engine=frame.contentWindow.__play;
       if(doc?.querySelector('#boot.error')){fail('게임을 불러오지 못했어요. WebGL 2를 지원하는 최신 브라우저에서 다시 열어 주세요.');return;}
       if(!engine)return;
-      if(engine.info.objects!==18329){fail('Dash 원본 맵이 아닌 데이터가 열렸어요. 다시 불러와 주세요.');return;}
+      if(engine.info.objects!==level.objects){fail(`${level.name} 원본 맵이 아닌 데이터가 열렸어요. 다시 불러와 주세요.`);return;}
       stopWatching();booting=false;$('launch').hidden=true;$('start').disabled=false;frame.contentWindow.focus();
       $('restart').disabled=false;$('practice').disabled=false;$('practice').textContent=practice?'일반 모드':'연습 모드';
     }catch{fail('게임 화면에 연결하지 못했어요. 다시 불러와 주세요.');}

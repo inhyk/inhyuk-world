@@ -18,6 +18,11 @@
       "sha256": "df56ad1b526a47ea716c9f7900d7cba78934dd33e7339fd00421fbe3e808ae06"
     },
     {
+      "path": "assets/Deadlocked.mp3",
+      "size": 1692733,
+      "sha256": "a5c5e1878426b098cab81322f383c6093d0268d92536db7941ae64534922e016"
+    },
+    {
       "path": "assets/FireSheet_01-hd.plist",
       "size": 773512,
       "sha256": "4744deb1760f9cd94ce5eca9a5ebedec40a1370e03c47df75bde47208aca9b8e"
@@ -233,6 +238,11 @@
       "sha256": "92c259a8dbb3575ac1202945429e69e7c903e462533eb0b1a3a6594546df5da2"
     },
     {
+      "path": "assets/game_bg_11_001-hd.png",
+      "size": 30354,
+      "sha256": "9bc0bb884ae0f6ee71d807461b95dad1cd46273255f35ce7626f85db0db0d304"
+    },
+    {
       "path": "assets/game_bg_25_001-hd.png",
       "size": 69400,
       "sha256": "c062e97ddd566d595311e9350b14d79f102ac120921f3987bb023af9264169df"
@@ -261,6 +271,16 @@
       "path": "assets/gravityLine_001.png",
       "size": 127,
       "sha256": "64d068622f6b8763f24d8f160d5195721fa128b37a2a79039de25550f4fdf986"
+    },
+    {
+      "path": "assets/groundSquare_08_001-hd.png",
+      "size": 8565,
+      "sha256": "9edd3c863738e272dcb04cdb81efcb8b5162541793af45627e9fb6be98e3fa8e"
+    },
+    {
+      "path": "assets/groundSquare_08_2_001-hd.png",
+      "size": 1904,
+      "sha256": "cb0a8fb816c4224121835984cdc50e82f8a131f78957f77146f5affa5a139b2c"
     },
     {
       "path": "assets/groundSquare_17_001-hd.png",
@@ -366,6 +386,11 @@
       "path": "assets/levelComplete01.plist",
       "size": 2625,
       "sha256": "250f29f13e7a2b9dc9df2f8cc3e130137bbb0329d0edeb71e45714e9d3886ce3"
+    },
+    {
+      "path": "assets/levels/20.txt",
+      "size": 140677,
+      "sha256": "3084f80e992a7420b2292e0e7b8e1bb294d60993d98d3ef7d39088ed87f43679"
     },
     {
       "path": "assets/levels/22.txt",
@@ -512,5 +537,22 @@
       "size": 960,
       "sha256": "6212d348338734e001452cee1de493291fa30c03075dd502d18e3c56d79c7ac3"
     }
-  ]
+  ],
+  "levels": {
+    "20": {
+      "name": "Deadlocked",
+      "map": "assets/levels/20.txt",
+      "objects": 19494,
+      "coins": 3,
+      "sha256": "3084f80e992a7420b2292e0e7b8e1bb294d60993d98d3ef7d39088ed87f43679",
+      "decodedSha256": "1acacff961e584117a7016d6cd23af61e42f52df72dafb782bd6cc4b7c9b4a70"
+    },
+    "22": {
+      "name": "Dash",
+      "map": "assets/levels/22.txt",
+      "objects": 18329,
+      "coins": 3,
+      "decodedSha256": "d7b34e7d923be19a697f6231ebc3c2dd16b33a3fce6bdc6eab340ff15a1930a7"
+    }
+  }
 }
