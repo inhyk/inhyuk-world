@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#160e1c"><title>DASH - 변신의 공장</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><a href="../index.html">‹ 기존 코스</a><span>DASH <small>변신의 공장</small></span><div><button id="sound" aria-pressed="false">소리 OFF</button><button id="pause" aria-label="일시정지">Ⅱ</button><button id="full" aria-label="전체 화면">⛶</button></div></header>
+<section id="stage"><canvas id="game" tabindex="0" aria-label="스페이스 또는 터치로 조작하는 Dash 변신 게임"></canvas>
+<div class="hud"><span id="attempt">ATTEMPT 1</span><div class="bar"><i id="progress"></i></div><b id="percent">0%</b></div>
+<div class="mode"><b id="mode">CUBE</b><span id="help"></span></div><div class="coins" id="coins">○ ○ ○</div>
+<div id="overlay"><div class="panel"><span class="eyebrow" id="eyebrow">변신의 공장 / 90 SECONDS</span><h1 id="title">DASH<span>변신의 공장</span></h1><p id="message">가시를 넘고, 중력을 뒤집고, 빛이 되어 날아봐.</p><button id="start" class="primary">시작하기 ▶</button><div id="options"><label><input id="practice" type="checkbox"> 연습 모드</label><select id="section" aria-label="연습 시작 구간" disabled></select></div><small id="record"></small><button id="menu" class="menu" hidden>코스 선택으로</button></div></div>
+</section>
+<footer><span><kbd>SPACE</kbd> / 클릭 / 터치 조작 <kbd>R</kbd> 재도전 <kbd>P</kbd> 일시정지</span><span id="best">최고 0%</span></footer>
+<p class="notice">Geometry Dash의 Dash를 참고한 비공식 재해석입니다. 원작 맵, 그림, 음악은 포함하지 않았으며 원작과 배치와 조작감이 다릅니다. <a href="https://www.youtube.com/watch?v=_MJWnyPTmDQ" target="_blank" rel="noopener noreferrer">원작 플레이 영상 ↗</a></p>
+</main><script type="module" src="game.mjs"></script></body></html>
