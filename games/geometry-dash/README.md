@@ -1,3 +1,32 @@
+# Geometry Dash 웹 버전
+
+기본 진입점 `/play/geometry-dash`에서 원본 스타일의 메인 메뉴를 연다. 22개 기본 레벨, 아이콘 선택, 설정과 연습 모드를 제공하는 비공식 WebGL2 엔진을 사용한다. Dash와 Deadlocked 전용 실행 경로도 유지한다.
+
+- 독립 테스트 서버: `python3 -m http.server 5196 --bind 127.0.0.1 --directory public/play`
+- 게임 주소: `http://localhost:5196/geometry-dash/index.html`
+- 조작: Space, 위쪽 방향키, W, 클릭 또는 터치. Esc 일시정지. 연습 모드에서 Z 체크포인트 추가, X 삭제.
+- 기록과 아이콘, 설정은 현재 브라우저의 localStorage에 저장한다. 원작 계정과 연동하지 않는다.
+- 전체 배포 파일은 118,904,282바이트다. 첫 메뉴에서 이를 전부 다운로드하지 않으며 필요한 리소스를 로드한다.
+- 원본 레벨 데이터, 그림, 음악과 엔진 JS는 고정 upstream 파일을 수정하지 않고 포함했다. `dash/provenance.json`에 3,203개 파일의 SHA-256과 원본 Git blob SHA-1, 22개 맵의 오브젝트 수와 압축 해제 해시를 기록했다.
+- 비공식 엔진의 물리와 일부 효과는 원작과 다를 수 있다. 원작 온라인 서비스, 레벨 편집기, The Tower 등 전체 상용 게임 기능을 재현한 것은 아니다. 메뉴에 표시되는 일부 버튼은 비활성이다. 일반 모드 22개 전체 완주는 미검증이다.
+
+출처와 허용 범위는 [DASH.md](DASH.md)와 변경하지 않은 [upstream README](../../public/play/geometry-dash/dash/engine/README.md)에 기록했다. 기존 자체 제작 Neon Run은 `/play/geometry-dash/neon-run.html`에 보존했다.
+
+검증 명령:
+
+```sh
+node --test games/geometry-dash/*.test.mjs
+node games/geometry-dash/full-browser-check.mjs
+node games/geometry-dash/dash-browser-check.mjs
+DASH_TEST_URL=http://localhost:5196/geometry-dash/deadlocked/index.html node games/geometry-dash/dash-browser-check.mjs
+```
+
+브라우저 검사는 Chrome과 `tools/node_modules/playwright`가 필요하다. `PLAYWRIGHT_PATH`로 설치 위치를 지정할 수 있다. `GD_TEST_URL`, `GD_SCREENSHOTS`는 전체 게임 검사의 주소와 캡처 위치다. 검사에서 사용하는 `manual=1`은 upstream의 테스트 도구이며 일반 실행에는 적용하지 않는다.
+
+엔진은 일부 레벨에서 선택적인 두 번째 바닥 이미지(`groundSquare_01/02/04/05_2_001-hd.png`)를 요청한 뒤, 없으면 `null`로 처리한다. 고정 upstream에도 없는 파일이므로 임의 이미지를 만들지 않았다. 브라우저 검사는 이 4개 파일의 예상된 404만 따로 기록하며 그 외 HTTP 오류는 실패로 처리한다.
+
+## 기존 Neon Run 문서
+
 # Geometry Dash · Neon Run
 
 Geometry Dash에서 영감을 받은 독자적인 네온 점프 게임. 현재 HELL EDITION 난이도입니다. 외부 이미지·폰트·음악 없이 Canvas 2D와 Web Audio로 실행합니다.
