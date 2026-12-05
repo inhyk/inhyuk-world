@@ -1,38 +1,33 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {chromium}=await import(process.env.PLAYWRIGHT_PATH||'../../tools/node_modules/playwright/index.mjs');
-const url=process.env.DASH_TEST_URL||'http://127.0.0.1:5196/geometry-dash/dash/index.html';
-const out=process.env.DASH_SCREENSHOTS||'/tmp/dash-factory';await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',headless:true});
-const errors=[],state=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()));
-const ready=async p=>{p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.waitForFunction(()=>typeof window.render_game_to_text==='function');};
+const url=process.env.DASH_TEST_URL||'http://localhost:5196/geometry-dash/dash/index.html';
+const out=process.env.DASH_SCREENSHOTS||'/tmp/dash-original';await mkdir(out,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const errors=[],failed=[],external=[];
+function observe(p){p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)failed.push([r.status(),r.url()]);});p.on('request',r=>{if(r.url().startsWith('http')&&new URL(r.url()).origin!==new URL(url).origin)external.push(r.url());});}
+async function gameFrame(p){await p.waitForFunction(()=>document.getElementById('launch').hidden,{},{timeout:60000});return p.frames().find(f=>f.url().includes('/engine/'));}
+const info=f=>f.evaluate(()=>window.__play.info);
+function assertMap(i){assert.equal(i.objects,18329);assert.equal(i.maxX,23745);assert.equal(i.skippedArt,0);assert.deepEqual(i.unknownIds,[]);}
 try{
- const p=await browser.newPage({viewport:{width:1440,height:900}});await ready(p);
- await p.screenshot({path:`${out}/desktop-menu.png`});
- await p.locator('#start').click();await p.waitForFunction(()=>JSON.parse(window.render_game_to_text()).time>.15);
- await p.keyboard.down('Space');await p.waitForFunction(()=>JSON.parse(window.render_game_to_text()).y<360);await p.keyboard.up('Space');
- await p.keyboard.press('KeyP');assert.equal((await state(p)).status,'paused');assert.equal(await p.locator('#options').isVisible(),false);const paused=await state(p);await p.waitForTimeout(150);assert.deepEqual(await state(p),paused);
- await p.locator('#start').click();await p.waitForFunction(()=>JSON.parse(window.render_game_to_text()).status==='dead');
- assert.ok((await state(p)).best>0);await p.locator('#start').click();assert.equal((await state(p)).attempts,2);
- await p.keyboard.press('KeyR');assert.equal((await state(p)).attempts,3);
- await p.keyboard.press('KeyP');await p.locator('#menu').click();await p.locator('#practice').check();
- for(let i=0;i<10;i++){
-  await p.locator('#section').selectOption(String(i));await p.locator('#start').click();const a=await state(p);assert.equal(a.section,i);assert.equal(a.practice,true);
-  if(i===3){await p.keyboard.press('Space');await p.waitForFunction(()=>JSON.parse(window.render_game_to_text()).gravity===-1);}
-  await p.locator('#pause').click();assert.equal((await state(p)).status,'paused');
-  if([1,3,6].includes(i))await p.screenshot({path:`${out}/mode-${i}.png`});
-  await p.locator('#menu').click();
+ const p=await browser.newPage({viewport:{width:1280,height:768}});observe(p);await p.goto(url);await p.locator('#start').click();let f=await gameFrame(p);assertMap(await info(f));
+ await f.locator('#game').click();await p.waitForTimeout(100);assert.equal((await info(f)).audioState,'running');
+ await p.keyboard.press('Escape');await f.waitForFunction(()=>window.__play.info.paused);const frozen=await info(f);await p.waitForTimeout(150);assert.equal((await info(f)).x,frozen.x);
+ await p.keyboard.press('Escape');await f.waitForFunction(()=>!window.__play.info.paused);
+ await p.locator('#restart').click();f=await gameFrame(p);assert.equal((await info(f)).attempts,1);
+ await p.locator('#practice').click();f=await gameFrame(p);assert.equal((await info(f)).practice,true);
+ await p.keyboard.press('KeyZ');await f.waitForFunction(()=>window.__play.info.checkpoints.some(c=>c.manual));
+ await p.keyboard.press('Escape');await f.waitForFunction(()=>window.__play.info.paused);await p.screenshot({path:`${out}/practice.png`});
+ // Manual clock is an upstream testing interface, used here only to check
+ // actual keyboard input and complete map rendering without losing attempts.
+ const direct=new URL('engine/index.html?level=22&manual=1',url).href;
+ await p.goto(direct);await p.waitForFunction(()=>!!window.__play);assertMap(await p.evaluate(()=>window.__play.info));
+ await p.keyboard.down('Space');await p.evaluate(()=>{for(let i=0;i<8;i++)window.__play.stepTick(true);});await p.keyboard.up('Space');assert.ok((await p.evaluate(()=>window.__play.info)).y>30);
+ await p.screenshot({path:`${out}/start.png`});
+ for(const x of [2300,9500,17000,22700]){
+  await p.goto(direct+`&x=${x}`);await p.waitForFunction(()=>!!window.__play);assertMap(await p.evaluate(()=>window.__play.info));await p.screenshot({path:`${out}/map-${x}.png`});
  }
- await p.locator('#section').selectOption('7');await p.locator('#start').click();await p.keyboard.press('KeyR');assert.equal((await state(p)).checkpoint,69);
- await p.evaluate(()=>window.dispatchEvent(new Event('blur')));assert.equal((await state(p)).status,'paused');
- await p.reload();await p.waitForFunction(()=>typeof window.render_game_to_text==='function');assert.ok((await state(p)).best>0);
- await p.goto(url.replace('dash/index.html','index.html'));await p.setViewportSize({width:390,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await p.locator('a[href="dash/index.html"]').count(),1);
- const m=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await ready(m);
- assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await m.locator('#start').tap();
- await m.locator('#game').tap();await m.waitForFunction(()=>JSON.parse(window.render_game_to_text()).y<380);
- await m.locator('#pause').tap();assert.equal((await state(m)).status,'paused');await m.screenshot({path:`${out}/mobile.png`});
- const blocked=await browser.newPage();await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError');}}));await ready(blocked);await blocked.locator('#start').click();await blocked.waitForFunction(()=>JSON.parse(window.render_game_to_text()).time>.1);
- // Response fixture verifies the final overlay without changing production code.
- const win=await browser.newPage();await win.route('**/core.mjs',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('DURATION = 90','DURATION = 0.5')});});await ready(win);await win.locator('#start').click();await win.waitForFunction(()=>JSON.parse(window.render_game_to_text()).status==='won');assert.match(await win.locator('#title').innerText(),/COMPLETE/);
- assert.deepEqual(errors,[]);console.log('PASS: desktop controls, pause, collision, retry, restart, ten practice sections, swing, checkpoints, blur, saved best, mobile layout/touch, blocked storage, victory overlay. Runtime errors: 0.');
+ const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});observe(mobile);await mobile.goto(url);assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await mobile.locator('#start').tap();const mf=await gameFrame(mobile);assertMap(await info(mf));await mf.locator('#game').tap();assert.equal((await info(mf)).audioState,'running');await mobile.screenshot({path:`${out}/mobile.png`});
+ assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);assert.deepEqual(external,[]);
+ console.log('PASS: original 18,329 objects; missing artwork 0; unknown IDs 0; desktop start/audio/pause/restart/practice/checkpoints/keyboard; map renders at x=0,2300,9500,17000,22700; mobile layout/touch/audio. Runtime errors: 0. HTTP errors: 0. External runtime requests: 0.');
 }finally{await browser.close();}

@@ -1,0 +1,516 @@
+{
+  "upstream": "https://github.com/skornuta/geometry-web-dash-demo",
+  "commit": "79216d9f9a1ce4ae13517d5185ee8f0a9be80717",
+  "permission": "Upstream README: Make your own copy, fork and publish with GitHub Pages. No standard license file is provided.",
+  "map": "assets/levels/22.txt",
+  "objects": 18329,
+  "coins": 3,
+  "decodedSha256": "d7b34e7d923be19a697f6231ebc3c2dd16b33a3fce6bdc6eab340ff15a1930a7",
+  "files": [
+    {
+      "path": "README.md",
+      "size": 2123,
+      "sha256": "01e3297d54ef2b30586f893b75a51f26a0c7e6d0b799a8a0dcd29cc38c2c5753"
+    },
+    {
+      "path": "assets/Dash.mp3",
+      "size": 2257608,
+      "sha256": "df56ad1b526a47ea716c9f7900d7cba78934dd33e7339fd00421fbe3e808ae06"
+    },
+    {
+      "path": "assets/FireSheet_01-hd.plist",
+      "size": 773512,
+      "sha256": "4744deb1760f9cd94ce5eca9a5ebedec40a1370e03c47df75bde47208aca9b8e"
+    },
+    {
+      "path": "assets/FireSheet_01-hd.png",
+      "size": 1455126,
+      "sha256": "20aa5a0bef766843f0124c782fe00461a70caa7c530f4d8241e6bf9880ecdcf7"
+    },
+    {
+      "path": "assets/GJ_GameSheet-hd.plist",
+      "size": 900520,
+      "sha256": "df32e89ca583da9c830fa103ad62f7b27547a416ac5e774a170d01ececadd73f"
+    },
+    {
+      "path": "assets/GJ_GameSheet-hd.png",
+      "size": 1595505,
+      "sha256": "e460a52c70703d348b36a74876afb151e22dfff1792d93ac3b5034ff121d0f7d"
+    },
+    {
+      "path": "assets/GJ_GameSheet02-hd.plist",
+      "size": 321832,
+      "sha256": "6308f4a633a4096f0d13075d479288714383700f0ec96306702e365a59dfa11f"
+    },
+    {
+      "path": "assets/GJ_GameSheet02-hd.png",
+      "size": 913104,
+      "sha256": "7ed5adff860ab621ddb770a2961b0b040c3ee2eb78e63f29fe1e8179b748ecea"
+    },
+    {
+      "path": "assets/GJ_GameSheet03-hd.plist",
+      "size": 309514,
+      "sha256": "7b7e00c3ec5ee02a3d05d56eace65373fe108926062d503494ca9983637651ff"
+    },
+    {
+      "path": "assets/GJ_GameSheet03-hd.png",
+      "size": 2907430,
+      "sha256": "7ff822630425a4e142062b5510946a379f4523a859cf6e7f4e4e0460b660f7af"
+    },
+    {
+      "path": "assets/GJ_GameSheet04-hd.plist",
+      "size": 34666,
+      "sha256": "17281ebb404c3bd347305c6bdc50a49f17c09eb2d77384969dd9ab5ea4e5d423"
+    },
+    {
+      "path": "assets/GJ_GameSheet04-hd.png",
+      "size": 701337,
+      "sha256": "a7fab913acc839481ed39778ad4984068ead9b636697802d8769936a5bddb164"
+    },
+    {
+      "path": "assets/GJ_GameSheetGlow-hd.plist",
+      "size": 116629,
+      "sha256": "fc64dbd2952b2f02ebe21712a7d4c15921e013dab1e4a0fd2ae79c3ec1ae98d6"
+    },
+    {
+      "path": "assets/GJ_GameSheetGlow-hd.png",
+      "size": 758490,
+      "sha256": "29c8682c836b762b411f7853069c4740f7cc708f3a3ad184407bb399a28c4aa8"
+    },
+    {
+      "path": "assets/GJ_GameSheetIcons-hd.plist",
+      "size": 927038,
+      "sha256": "8f95b7e081f60bc718181a64b79a80597472655ffe18347841e1fd03b8030a0e"
+    },
+    {
+      "path": "assets/GJ_GameSheetIcons-hd.png",
+      "size": 1527410,
+      "sha256": "11ef17ac80773e3f366396d3fec77982452b074d4b51dad3d232ce0b332f1114"
+    },
+    {
+      "path": "assets/GJ_ParticleSheet-hd.plist",
+      "size": 116908,
+      "sha256": "0e830d6f5c57caf5e3140d003d7eb09a445c5d27b74faffa3de2262a8137dbf3"
+    },
+    {
+      "path": "assets/GJ_ParticleSheet-hd.png",
+      "size": 298681,
+      "sha256": "91489c7406ac7207b98980c3d2fe4b8ed9dc90f2c42543b4b495993a9f5ee8c0"
+    },
+    {
+      "path": "assets/GJ_progressBar_001-hd.png",
+      "size": 3234,
+      "sha256": "5d8af72eb85d31b07b92674c5294b1a9745eed2b90eb2531740cb10647f077f5"
+    },
+    {
+      "path": "assets/GJ_square02-hd.png",
+      "size": 16071,
+      "sha256": "d216b7eabdd285d473af5a95952be44f2d1da0a69468e5f413ec7fcc664193c5"
+    },
+    {
+      "path": "assets/LevelStats.dat",
+      "size": 505731,
+      "sha256": "cf7cd51ffb57f57a9c84e220ffcf811b3f210370870a20780b6d34d44941013e"
+    },
+    {
+      "path": "assets/PixelSheet_01-hd.plist",
+      "size": 1888342,
+      "sha256": "eb4e7cf0034b4aaa8a9b34985aba3b82f80ffae3a823a4d27a95c79b45fa7055"
+    },
+    {
+      "path": "assets/PixelSheet_01-hd.png",
+      "size": 241852,
+      "sha256": "91f628e61ce16945614891e81e6951fcf2c79bf28ccc646600c117683bf29396"
+    },
+    {
+      "path": "assets/PlayerExplosion_01-hd.plist",
+      "size": 7650,
+      "sha256": "b2fe715663f6b283aba395c56a216e032690c025c044a800ecd668fb7610adbd"
+    },
+    {
+      "path": "assets/PlayerExplosion_01-hd.png",
+      "size": 464660,
+      "sha256": "fc7c652eecd0246b72e674e5b03097a891d9fb3ed827792694febe73fcd267b0"
+    },
+    {
+      "path": "assets/StayInsideMe.mp3",
+      "size": 1681071,
+      "sha256": "38f5d74127ecc2161e46f2cee9b6b59c81981c7a7857e5a06b734220638bcd54"
+    },
+    {
+      "path": "assets/bigFont-hd.fnt",
+      "size": 31184,
+      "sha256": "00944407323071ed3b529417c3c708c577883f5e4b180136a7520aada40a832b"
+    },
+    {
+      "path": "assets/bigFont-hd.png",
+      "size": 90154,
+      "sha256": "137c453f3948e6a5f9cc283d37bb9e510116fcee4a87a2e566e4388011ac8491"
+    },
+    {
+      "path": "assets/boost_01_effect.plist",
+      "size": 2658,
+      "sha256": "d3d9dcc6da6b954049e8834661f6d2a1d3f7256928991fe08f49c5daa62a8637"
+    },
+    {
+      "path": "assets/boost_02_effect.plist",
+      "size": 2653,
+      "sha256": "00afe2aaca87cafe9ccebf3d45c11b9017273c94b52f6e9c3c038c3cb1c4cf4c"
+    },
+    {
+      "path": "assets/boost_03_effect.plist",
+      "size": 2658,
+      "sha256": "8bfc68dead941eda0b73218e872d9fb31a8bfca9e448486771748316b545c60d"
+    },
+    {
+      "path": "assets/boost_04_effect.plist",
+      "size": 2671,
+      "sha256": "e1a98040443675a42fb01354aa39f74a2256b1445e0249268677f6b01bcb1639"
+    },
+    {
+      "path": "assets/bumpEffect.plist",
+      "size": 2689,
+      "sha256": "fc6b0d43afe44fc6c304854c64c136ab5e18b71bbd825de30d3a743ed1be9669"
+    },
+    {
+      "path": "assets/burstEffect2.plist",
+      "size": 2675,
+      "sha256": "8090214e66df1b0e3b1af44dfb417a599a178c86e8ac8fc4e509b42097d68be3"
+    },
+    {
+      "path": "assets/circle.png",
+      "size": 3091,
+      "sha256": "816a51f7db853e3bc60740060c9fa1685af05a1eeed955bd0b4c3613fb9c88bd"
+    },
+    {
+      "path": "assets/coinPickupEffect.plist",
+      "size": 2687,
+      "sha256": "4f6d127477e30c46af16cdd00d0a764979609f32617849a0358af4dbd29bea54"
+    },
+    {
+      "path": "assets/dashEffect.plist",
+      "size": 2641,
+      "sha256": "0820f8e641679f7a91bc6f41f2a25632fde54674f2667979797ebb5e66afa152"
+    },
+    {
+      "path": "assets/dragEffect.plist",
+      "size": 2723,
+      "sha256": "c7e03b52f30719841186b1f740ed584164573785bf19bc5fac46a0ac813784b7"
+    },
+    {
+      "path": "assets/endEffectPortal.plist",
+      "size": 2632,
+      "sha256": "a3aa6aaf03e50ff64dd7cac40e83fd9e011235090b55ce50991af5edaa8107ca"
+    },
+    {
+      "path": "assets/endStart_02.ogg",
+      "size": 41866,
+      "sha256": "d3e9e9b73f966da92f89ccba94bf02281a8ed146d9b87a4d4541047b324165ad"
+    },
+    {
+      "path": "assets/explodeEffect.plist",
+      "size": 2650,
+      "sha256": "dea7a6c944b959154a0b3e3323ead58f7ceffd059b881cbd74aa48362c32479b"
+    },
+    {
+      "path": "assets/explode_11.ogg",
+      "size": 18712,
+      "sha256": "481a8b5aa9e943d6c2257fdfa4180ffab9b428602c3a9151c2e1c37bc1148d8e"
+    },
+    {
+      "path": "assets/fg_01_001-hd.png",
+      "size": 9553,
+      "sha256": "9b254e091a33294b064dd660727a229df83602bbe9bfe57fff67895acf84ef76"
+    },
+    {
+      "path": "assets/fg_01_2_001-hd.png",
+      "size": 11450,
+      "sha256": "a1ecfe140f93dcd528bed9dae0e878f959b046f822d787fbb94bacd7ded8b1a5"
+    },
+    {
+      "path": "assets/firework.plist",
+      "size": 2615,
+      "sha256": "92c259a8dbb3575ac1202945429e69e7c903e462533eb0b1a3a6594546df5da2"
+    },
+    {
+      "path": "assets/game_bg_25_001-hd.png",
+      "size": 69400,
+      "sha256": "c062e97ddd566d595311e9350b14d79f102ac120921f3987bb023af9264169df"
+    },
+    {
+      "path": "assets/game_bg_53_001-hd.png",
+      "size": 54847,
+      "sha256": "ff576ebfdf1de47ca2d03a036c95dfffb34d53782cbd4a561e8c04a5c2518d93"
+    },
+    {
+      "path": "assets/glitterEffect.plist",
+      "size": 2602,
+      "sha256": "8140a4d21dd2be18acd41c4fcdf4e341201b743fcdf373ce464ee0eb66847b83"
+    },
+    {
+      "path": "assets/goldFont-hd.fnt",
+      "size": 31176,
+      "sha256": "1e9bb60c742a41d9766d8c3f32d65000142ff6e95e56888740958fc333bf48ee"
+    },
+    {
+      "path": "assets/goldFont-hd.png",
+      "size": 75779,
+      "sha256": "e0a010cec8953a938d18d69ab98cf1e2ba3976a8576d41724692bed35f740328"
+    },
+    {
+      "path": "assets/gravityLine_001.png",
+      "size": 127,
+      "sha256": "64d068622f6b8763f24d8f160d5195721fa128b37a2a79039de25550f4fdf986"
+    },
+    {
+      "path": "assets/groundSquare_17_001-hd.png",
+      "size": 8592,
+      "sha256": "478698329086c6853c76a76475aac67059535d404f324b4847f33967f4155376"
+    },
+    {
+      "path": "assets/groundSquare_17_2_001-hd.png",
+      "size": 6216,
+      "sha256": "2da7dd40d31be439f7eab458446b3684e9c67ef5ecfcb8e1e748761df9d861ba"
+    },
+    {
+      "path": "assets/icons/bird_01-hd.plist",
+      "size": 3114,
+      "sha256": "d8701ec2e3265896b9707a4ee730c881407006480cc9f564cb086e4e059cb9d3"
+    },
+    {
+      "path": "assets/icons/bird_01-hd.png",
+      "size": 1669,
+      "sha256": "f6bbc17c5d7a736cb1a6665407e26a01e1f050fcfaed745c475ee48ed75c3675"
+    },
+    {
+      "path": "assets/icons/dart_01-hd.plist",
+      "size": 2577,
+      "sha256": "b9607c0908cf3b1c0f773130fb8fe3ad970a5b64ae9be2b62ae71be40fb802b1"
+    },
+    {
+      "path": "assets/icons/dart_01-hd.png",
+      "size": 1239,
+      "sha256": "2133a44cdb2640b3aa49b6142db32470c6a8c0cfc984c82809f599aacc92d15f"
+    },
+    {
+      "path": "assets/icons/player_01-hd.plist",
+      "size": 2584,
+      "sha256": "33981327061db3c2d64df9dd6a9ee06b684c8b3713571a294204d884f0c448c5"
+    },
+    {
+      "path": "assets/icons/player_01-hd.png",
+      "size": 730,
+      "sha256": "5f390a1ed383f0244e80f12fe3f4c8482d3399dca65fa4f579131b640470f57e"
+    },
+    {
+      "path": "assets/icons/player_ball_01-hd.plist",
+      "size": 2609,
+      "sha256": "31299949a2ccd9260c565380199fb73281cb64154677e7ae0b2a885ccb7fc836"
+    },
+    {
+      "path": "assets/icons/player_ball_01-hd.png",
+      "size": 2569,
+      "sha256": "b676db202fe77ccf10ed84769a20a2f9520797b27140045f2652074e22c8fc91"
+    },
+    {
+      "path": "assets/icons/robot_01-hd.plist",
+      "size": 7472,
+      "sha256": "dc96d686ee0fa53e513b07bae6998c3951b7009430b48f0f0169d6330dd88761"
+    },
+    {
+      "path": "assets/icons/robot_01-hd.png",
+      "size": 2476,
+      "sha256": "825576d7120c84e03456e3eb1a861471f2a94e93a961e85f11158f63b28ed89d"
+    },
+    {
+      "path": "assets/icons/ship_01-hd.plist",
+      "size": 2575,
+      "sha256": "d7d86105c7cbab78f81a63ac011e5d209814534612e19ff8dbd2072a3f5a0609"
+    },
+    {
+      "path": "assets/icons/ship_01-hd.png",
+      "size": 1433,
+      "sha256": "60cf0e7304c3cb503f8a8cedf358fd69e775bc82d2d94bbaf8016ce2ecff6b2d"
+    },
+    {
+      "path": "assets/icons/spider_01-hd.plist",
+      "size": 8029,
+      "sha256": "760085624d498829990a9af98258a38651b797d9211b7358452faf0b9a64e027"
+    },
+    {
+      "path": "assets/icons/spider_01-hd.png",
+      "size": 2901,
+      "sha256": "b25b5e47484b055941c58e66d16d4707a94ba68aedca62a0348e2281e775c9dd"
+    },
+    {
+      "path": "assets/icons/swing_01-hd.plist",
+      "size": 3129,
+      "sha256": "c5ae6dca9654a00d22613c6ec15f5e8a4d4c2599315fbea83971b47e0a652ce2"
+    },
+    {
+      "path": "assets/icons/swing_01-hd.png",
+      "size": 2843,
+      "sha256": "171fa674e39328bf25a197e0ac5a95116be1658ae07efa9a17dee9908b26e76c"
+    },
+    {
+      "path": "assets/index-DPYVS8iY.js",
+      "size": 731442,
+      "sha256": "ae7dce983958a9510bad1528312ee5fa6e2bbc55162298611c5143fd9912997e"
+    },
+    {
+      "path": "assets/landEffect.plist",
+      "size": 2734,
+      "sha256": "947b0b494eedeb0a6dd2516ab477ea7c541c537701581a2de352f42a61d141f1"
+    },
+    {
+      "path": "assets/levelComplete01.plist",
+      "size": 2625,
+      "sha256": "250f29f13e7a2b9dc9df2f8cc3e130137bbb0329d0edeb71e45714e9d3886ce3"
+    },
+    {
+      "path": "assets/levels/22.txt",
+      "size": 216173,
+      "sha256": "b2942b6d99e3be6011e8d3855fa7bcec8c045e816ea4ca28da95510752aa265a"
+    },
+    {
+      "path": "assets/menuLoop.mp3",
+      "size": 480723,
+      "sha256": "2e61859105c8c211bec4ffda04cf8d4100bf536e4d89faf5bbcb5296ec07eded"
+    },
+    {
+      "path": "assets/playSound_01.ogg",
+      "size": 14209,
+      "sha256": "02768783586da589266304a076a4dfb2ba23ce4101d44c1c579a88c68a40bf4e"
+    },
+    {
+      "path": "assets/portalEffect01.plist",
+      "size": 2676,
+      "sha256": "471b6ce2b2e2d118a54d44bd1bef8ae31ae24e32b94e974bb0d2e8b5b5e67db7"
+    },
+    {
+      "path": "assets/portalEffect02.plist",
+      "size": 2677,
+      "sha256": "2a7072b820d3c83aa5476da8a811b75a6919a478988c26851819e28bd97151a5"
+    },
+    {
+      "path": "assets/portalEffect03.plist",
+      "size": 2746,
+      "sha256": "92f0db2258e6915f9f5213119b34faa70d709f5b6a1b3b962b5d8b3474d5f2f4"
+    },
+    {
+      "path": "assets/portalEffect04.plist",
+      "size": 2710,
+      "sha256": "cc0f803cd1665e3143b2132d1653b0092a0a19677054fdc276bbadf4aa318097"
+    },
+    {
+      "path": "assets/portalEffect08.plist",
+      "size": 2620,
+      "sha256": "b4173c98fbca0d511ddd1e663128419fef669b4f32a79c8fa6db34450422a6be"
+    },
+    {
+      "path": "assets/portalEffect09.plist",
+      "size": 2616,
+      "sha256": "6e5dd543547551e87432be91697d183ee0901506b374215afbd2a18606e0deae"
+    },
+    {
+      "path": "assets/quitSound_01.ogg",
+      "size": 11399,
+      "sha256": "703ed2a1c59868166260776b7b82966e936c134b6e040dab18129c95b609759e"
+    },
+    {
+      "path": "assets/ringEffect.plist",
+      "size": 2693,
+      "sha256": "a54f587f5a90fee004a949101ff56a94a274fa22f10386fba2fbe928c11a5c6d"
+    },
+    {
+      "path": "assets/secretKey.ogg",
+      "size": 67955,
+      "sha256": "ab9f887a52624295903ecb016de31d2c8f6f105ebb33002c4354179e430aeb32"
+    },
+    {
+      "path": "assets/shipDragEffect.plist",
+      "size": 2718,
+      "sha256": "511eb0b82f6aea67adf30883f625bd2056c3fee5966bb8a78d726c050d1ec456"
+    },
+    {
+      "path": "assets/sliderBar-hd.png",
+      "size": 3065,
+      "sha256": "a59efe0df7e201ea1a1d6e38653562b4e71f8eb8e9b8c6ff3cd98ca41ff121b2"
+    },
+    {
+      "path": "assets/sliderBar2-hd.png",
+      "size": 158,
+      "sha256": "1c80ba7c1402566f0350b498623135e5775ea405e7bc3ad3e6f091f4f1d37e65"
+    },
+    {
+      "path": "assets/slidergroove-hd.png",
+      "size": 4046,
+      "sha256": "8a108c442af5b55ae835181c4b49b830664fcd278daf49f779bbdb7f9cb87164"
+    },
+    {
+      "path": "assets/slidergroove2-hd.png",
+      "size": 809,
+      "sha256": "79999d10292fec449c295d68f93fe9839c30fef8e96a2b5214f7167f25ebd759"
+    },
+    {
+      "path": "assets/sliderthumb-hd.png",
+      "size": 3321,
+      "sha256": "bc68a8e9f493898957d2ddb3dc99def9b1bfab54e516d47e1bfbb66081e2ca81"
+    },
+    {
+      "path": "assets/sliderthumbsel-hd.png",
+      "size": 3247,
+      "sha256": "89c0fc4cba58f201409a171f1e5fb0b4ced3d6272254c0dd0f9e9e304d75d1b5"
+    },
+    {
+      "path": "assets/speedEffect_fast.plist",
+      "size": 2662,
+      "sha256": "bae8fd9c0c0238ad8e635186a314f1fb2f77c79a221c590bfec491cf9c2780ce"
+    },
+    {
+      "path": "assets/speedEffect_normal.plist",
+      "size": 2659,
+      "sha256": "429bbf22302f3e71f678ff85c7ca34c7c188ab59c2d5c966778a842bcae88b97"
+    },
+    {
+      "path": "assets/speedEffect_slow.plist",
+      "size": 2662,
+      "sha256": "361e00862c199d0be00a64389d8a8ab030893106819871478d155147bae172f4"
+    },
+    {
+      "path": "assets/speedEffect_vfast.plist",
+      "size": 2679,
+      "sha256": "c94386adc56b394bfaf3c0c94d14fce7f5a985d9ce560adc803a7c6ca7fb42a6"
+    },
+    {
+      "path": "assets/speedEffect_vvfast.plist",
+      "size": 2706,
+      "sha256": "fd206a6fa8ba11d4ad149ae82ed228d100dd9e1defbeb46c21a339cdf2ac1013"
+    },
+    {
+      "path": "assets/square.png",
+      "size": 2758,
+      "sha256": "c0ccece401a9da554d99aae64818d7e97f9f819723768d6aa97188d3a82dc3d8"
+    },
+    {
+      "path": "assets/square04_001-hd.png",
+      "size": 1907,
+      "sha256": "25de1c2e28be47001e8074eeddd0ebf04d4e512320d6a1319fecb0d84ef30e5e"
+    },
+    {
+      "path": "assets/streak_01_001.png",
+      "size": 3557,
+      "sha256": "c5a3d6efc045899cd900f384035b3abb24e5d70926fb54a90d96a6bb5795d733"
+    },
+    {
+      "path": "assets/swingBurstEffect.plist",
+      "size": 2728,
+      "sha256": "96d5c27e165fec7d76e6761617ad2c70d1d31a9f52e1f51289a980fd12b846b0"
+    },
+    {
+      "path": "index.html",
+      "size": 960,
+      "sha256": "6212d348338734e001452cee1de493291fa30c03075dd502d18e3c56d79c7ac3"
+    }
+  ]
+}

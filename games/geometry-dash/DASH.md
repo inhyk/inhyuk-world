@@ -1,16 +1,30 @@
-# DASH - 변신의 공장
+# Geometry Dash - Dash 원본 맵
 
-Geometry Dash의 22번 레벨 Dash에서 변신 아이디어를 참고한 비공식 웹 게임이다. 원본 레벨 데이터, 텍스처, 음악을 사용하지 않았다. 원작의 장애물 배치, 구간 길이, 물리 동작을 그대로 복제한 버전이 아니다.
+공식 22번 Dash의 맵 데이터를 그대로 불러오는 비공식 웹 재현이다. 이전에 만든 독자 코스와 합성 반주는 제거했다. 맵 좌표나 장애물을 따로 생성하거나 재배치하지 않는다. 맵 파일과 엔진, 그림, 음악은 고정된 공개 demo 배포본에서 바이트 변경 없이 가져왔다.
 
-- Next.js: `/play/geometry-dash/dash`
-- 독립 서버: 저장소 루트에서 `python3 -m http.server 5196 --bind 127.0.0.1 --directory public/play`, 이후 `http://localhost:5196/geometry-dash/dash/index.html`
-- 기존 Neon Run 상단의 `DASH 변신 코스` 버튼으로도 들어간다.
-- 스페이스, 위쪽 방향키, W, 클릭, 터치로 조작한다. 화면 아래에 현재 변신에 맞는 설명을 표시한다.
-- R: 체크포인트 재도전, P 또는 Esc: 일시정지. 탭 전환 시 자동 일시정지한다.
-- 90초, 10개 구간에 큐브, 스파이더, 비행선, 스윙, 공, 로봇, 웨이브가 등장한다. 3개의 코인을 수집할 수 있다.
-- 연습 모드는 시작 구간을 고를 수 있고 구간마다 체크포인트를 저장한다. 일반 최고 진행률과 분리된다. 코인은 일반 모드를 완주한 경우에만 기록에 저장한다.
-- 음악은 Web Audio로 합성한 독자적인 140 BPM 반주다. 원곡은 포함하지 않는다. 소리 버튼을 눌러 켠다.
-- 기기에서 동작 줄이기를 설정하면 화면 회전과 궤적 효과를 끈다.
+실행: `/play/geometry-dash/dash`. 기존 Neon Run 소개 아래의 `원본 맵: DASH`로도 들어간다.
+
+```sh
+python3 -m http.server 5196 --bind 127.0.0.1 --directory public/play
+# http://localhost:5196/geometry-dash/dash/index.html
+```
+
+시작하기를 누르면 Dash를 직접 연다. 스페이스, 위쪽 방향키, W, 클릭, 터치로 조작한다. Esc는 일시정지다. 연습 모드에서는 Z로 체크포인트를 놓고 X로 지운다. 재시작과 일반/연습 전환은 상단 버튼으로도 할 수 있다. WebGL 2가 필요하며 최초 로드 데이터는 약 23MB다. 필요한 파일은 로컬에 포함되어 게임 중 외부 엔진 서버에 의존하지 않는다.
+
+## 원본 보존 근거
+
+- 배포본: [skornuta/geometry-web-dash-demo](https://github.com/skornuta/geometry-web-dash-demo), 커밋 `79216d9f9a1ce4ae13517d5185ee8f0a9be80717`.
+- `engine/assets/levels/22.txt`: 216,173바이트, SHA-256 `b2942b6d99e3be6011e8d3855fa7bcec8c045e816ea4ca28da95510752aa265a`.
+- Base64와 gzip을 해제한 데이터: 1,561,450바이트, SHA-256 `d7b34e7d923be19a697f6231ebc3c2dd16b33a3fce6bdc6eab340ff15a1930a7`.
+- 오브젝트 18,329개, 코인 3개, x 범위 -15에서 23,745. 모든 오브젝트의 좌표, 속성과 트리거를 원본 문자열 그대로 보존한다.
+- 브라우저 엔진에서 `objects=18329`, `skippedArt=0`, `unknownIds=[]`를 검사한다. 그리지 않는 트리거/편집기용 오브젝트는 별도 계산된다.
+- `provenance.json`은 포함한 모든 배포 파일의 바이트 수와 SHA-256을 기록한다. 엔진 JS와 원본 index도 수정하지 않았다. Dash 선택은 바깥 래퍼의 `?level=22`로 처리한다.
+
+## 출처와 한계
+
+원본 맵을 사용하는 것과 엔진 동작 전체가 동일한 것은 구분한다. 이 엔진은 비공식 웹 재구현이며 물리, 카메라와 일부 효과의 원작 대비 차이는 남을 수 있다. 원작 플레이 영상과 전 구간을 프레임 단위로 비교한 것은 아니다. 일반 모드 전체 완주는 이번 변경에서 검증하지 않았다.
+
+배포본 README의 `Make your own copy`에 fork 후 Pages로 복제하는 절차가 명시되어 있다. 해당 README를 `engine/README.md`에 그대로 보존했다. 표준 LICENSE 파일이 없으므로 MIT 같은 별도 라이선스를 붙이지 않는다. Geometry Dash의 레벨, 그림, 음악과 효과음은 RobTop Games AB 및 각 제작자에게 속한다. [공식 게임](https://store.steampowered.com/app/322170/Geometry_Dash/).
 
 검증:
 
@@ -19,8 +33,4 @@ node --test games/geometry-dash/core.test.mjs games/geometry-dash/dash.test.mjs
 node games/geometry-dash/dash-browser-check.mjs
 ```
 
-브라우저 검사는 위 독립 서버와 `tools/node_modules/playwright` 및 Chrome이 필요하다. `DASH_TEST_URL`, `DASH_SCREENSHOTS`, `PLAYWRIGHT_PATH`로 주소, 캡처 경로, Playwright 모듈 경로를 바꿀 수 있다.
-
-단위 검사는 실제 `press`, `release`, `tick`으로 가능한 입력 경로를 탐색해 일반 모드 전체와 코인 3개를 완주할 수 있는지 확인한다. 브라우저 검사는 조작, 10개 연습 구간, 체크포인트, 모바일 터치, 저장소 차단, 화면 전환을 확인한다. 완료 화면 검사만 짧은 코스를 응답 fixture로 사용한다.
-
-참고: [원작 Dash 플레이 영상](https://www.youtube.com/watch?v=_MJWnyPTmDQ), [공식 위키 Dash 설명](https://geometrydash.wiki.gg/wiki/Dash).
+브라우저 검사는 위 독립 서버, `tools/node_modules/playwright`, Chrome이 필요하다. `DASH_TEST_URL`, `DASH_SCREENSHOTS`, `PLAYWRIGHT_PATH`로 주소, 캡처 경로, Playwright 경로를 바꿀 수 있다. 엔진의 `manual=1` 도구 인터페이스는 테스트에서만 사용하며, 일반 플레이에는 적용하지 않는다.
