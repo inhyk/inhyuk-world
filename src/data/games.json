@@ -415,8 +415,8 @@
   {
     "slug": "geometry-dash",
     "title": "Geometry Dash 지오메트리 대쉬",
-    "description": "Dash와 Deadlocked를 포함한 22개 기본 레벨에 도전하세요.",
-    "longDescription": "원본 맵과 음악을 포함한 Geometry Dash 비공식 웹 버전입니다. 22개 기본 레벨, 아이콘 선택, 설정, 연습 모드와 브라우저 기록 저장을 지원합니다. 스페이스, 클릭, 터치로 조작합니다. 비공식 엔진의 물리와 일부 효과는 원작과 다를 수 있으며 원작 온라인 서비스는 지원하지 않습니다.",
+    "description": "22개 기본 레벨에 도전하고 나만의 맵을 만들어 보세요.",
+    "longDescription": "원본 맵과 음악을 포함한 Geometry Dash 비공식 웹 버전입니다. 22개 기본 레벨, 아이콘 선택, 설정, 연습 모드와 브라우저 기록 저장을 지원합니다. 공구 버튼에서 802개 오브젝트로 맵을 만들고 저장, 테스트 플레이, GMD 파일 가져오기와 내보내기를 할 수 있습니다. 스페이스, 클릭, 터치로 조작합니다. 비공식 엔진의 물리와 일부 효과는 원작과 다를 수 있으며 원작 온라인 서비스는 지원하지 않습니다.",
     "emoji": "🔷",
     "thumbnail": "/images/games/geometry-dash-original-menu.png",
     "screenshots": [

@@ -8,7 +8,7 @@
 - 기록과 아이콘, 설정은 현재 브라우저의 localStorage에 저장한다. 원작 계정과 연동하지 않는다.
 - 전체 배포 파일은 118,904,282바이트다. 첫 메뉴에서 이를 전부 다운로드하지 않으며 필요한 리소스를 로드한다.
 - 원본 레벨 데이터, 그림, 음악과 엔진 JS는 고정 upstream 파일을 수정하지 않고 포함했다. `dash/provenance.json`에 3,203개 파일의 SHA-256과 원본 Git blob SHA-1, 22개 맵의 오브젝트 수와 압축 해제 해시를 기록했다.
-- 비공식 엔진의 물리와 일부 효과는 원작과 다를 수 있다. 원작 온라인 서비스, 레벨 편집기, The Tower 등 전체 상용 게임 기능을 재현한 것은 아니다. 메뉴에 표시되는 일부 버튼은 비활성이다. 일반 모드 22개 전체 완주는 미검증이다.
+- 비공식 엔진의 물리와 일부 효과는 원작과 다를 수 있다. 원작 온라인 서비스, 고급 트리거 편집, The Tower 등 전체 상용 게임 기능을 재현한 것은 아니다. 메뉴에 표시되는 일부 버튼은 비활성이다. 일반 모드 22개 전체 완주는 미검증이다.
 
 출처와 허용 범위는 [DASH.md](DASH.md)와 변경하지 않은 [upstream README](../../public/play/geometry-dash/dash/engine/README.md)에 기록했다. 기존 자체 제작 Neon Run은 `/play/geometry-dash/neon-run.html`에 보존했다.
 
@@ -24,6 +24,22 @@ DASH_TEST_URL=http://localhost:5196/geometry-dash/deadlocked/index.html node gam
 브라우저 검사는 Chrome과 `tools/node_modules/playwright`가 필요하다. `PLAYWRIGHT_PATH`로 설치 위치를 지정할 수 있다. `GD_TEST_URL`, `GD_SCREENSHOTS`는 전체 게임 검사의 주소와 캡처 위치다. 검사에서 사용하는 `manual=1`은 upstream의 테스트 도구이며 일반 실행에는 적용하지 않는다.
 
 엔진은 일부 레벨에서 선택적인 두 번째 바닥 이미지(`groundSquare_01/02/04/05_2_001-hd.png`)를 요청한 뒤, 없으면 `null`로 처리한다. 고정 upstream에도 없는 파일이므로 임의 이미지를 만들지 않았다. 브라우저 검사는 이 4개 파일의 예상된 404만 따로 기록하며 그 외 HTTP 오류는 실패로 처리한다.
+
+## 맵 만들기
+
+메인 메뉴 오른쪽 공구 버튼을 누르면 `My Levels`가 열린다. `NEW`로 맵을 만들고 아래 팔레트에서 블록, 가시, 점프 링, 포털, 장식을 고른 뒤 격자에 배치한다. 원본 스프라이트와 30단위 격자를 사용하며 802개 오브젝트를 제공한다.
+
+- `BUILD` 배치, `EDIT` 선택과 드래그 이동, `DELETE` 삭제. 빈 곳에서 드래그하면 여러 개를 선택한다.
+- 복사, 회전, 좌우 뒤집기, 크기, 그룹 ID, 색상 채널을 편집할 수 있다.
+- Space와 드래그 또는 이동 버튼으로 화면 이동, 휠 또는 +/-로 확대한다. 방향키는 선택한 오브젝트를 움직인다.
+- 되돌리기와 다시 실행, Ctrl/Cmd+S 저장, Ctrl/Cmd+D 복사, Delete 삭제를 지원한다.
+- 오른쪽 위 설정에서 이름과 기본 음악 22곡을 고른다. 왼쪽 위 재생 버튼으로 만든 맵을 같은 엔진에서 시험한다. 편집기로 돌아오면 배치가 유지된다.
+- 브라우저에 자동 저장한다. 다른 기기와 공유하거나 기록을 백업하려면 설정에서 `.gmd`로 내보내고 다른 브라우저에서 `IMPORT`로 가져온다. 계정 동기화는 지원하지 않는다.
+- 편집기는 독자 구현이다. 원작의 모든 메뉴, 고급 트리거 편집과 애니메이션 도구를 재현하지 않았다. 복합 장식은 편집 화면에서 기본 스프라이트로 표시하며 플레이에서는 엔진이 렌더링한다. 가져온 데이터의 미지원 속성은 보존한다.
+
+오브젝트 매핑은 고정 upstream `b90dec63df7c2484a8200393d4514d3eb1b70fac`의 `web-port/src/gd/objects.ts`에서 추출했다. 이 표는 OpenGD의 GPL-3.0 데이터에서 생성되었으며 원본 표, 고지, 라이선스를 `editor/catalog-source.ts.txt`, `catalog-provenance.json`, `catalog-LICENSE.txt`에 포함했다. 원본 그림과 음악의 소유권은 RobTop Games AB에 있다.
+
+편집기 검사: `PLAYWRIGHT_PATH=/절대경로/playwright/index.mjs node games/geometry-dash/editor-browser-check.mjs`. `GD_EDITOR_URL`로 실행 주소를, `GD_EDITOR_SHOTS`로 캡처 폴더를 지정한다.
 
 ## 기존 Neon Run 문서
 
