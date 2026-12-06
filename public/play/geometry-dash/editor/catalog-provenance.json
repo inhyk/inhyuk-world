@@ -1,0 +1,6 @@
+{
+  "source": "https://github.com/skornuta/geometry-web-dash/blob/b90dec63df7c2484a8200393d4514d3eb1b70fac/web-port/src/gd/objects.ts",
+  "sha256": "9730fbd896eb0b1482a81d33d36131ce53a95af7d5e335b63da66cce418de40e",
+  "notice": "Mapping data derived from OpenGD Content/Custom/object.json (GPL-3.0). Original generated table preserved in catalog-source.ts.txt. Sprite artwork belongs to RobTop Games AB.",
+  "objects": 802
+}
