@@ -1,5 +1,28 @@
 [
   {
+    "slug": "mallang-escape",
+    "title": "Kardi의 말랑이 창고 탈출",
+    "description": "도둑의 창고에 갇힌 Kardi! 말랑이, X키캡, 왁스, 왁뿌볼을 10000번 만져야 나갈 수 있는 만지기 게임.",
+    "longDescription": "공책에 쓴 이야기를 그대로 게임으로 만들었어요. 11시 59분, 말랑이를 나눠 준다는 전단을 본 Kardi는 1m 앞 창고로 뛰어가요. 그런데 그곳은 도둑이 사는 창고였어요! 어두운 창고를 손전등으로 둘러보다가 아주 작게 빛나는 말랑이를 집어 들면 비상벨이 울리고 문이 닫혀요. 상자와 선반, 서랍을 뒤져 X키캡, 왁스, 왁뿌볼을 찾으면 퀘스트가 나와요: 10000번 만져야 나갈 수 있다! 말랑이는 꾹 누르고 쭉 늘이고, X키캡은 딸깍 누르고, 왁스는 금이 가다 와장창 깨지고, 왁뿌볼은 겉 왁스가 바스락 부서져요. 쉬지 않고 만지면 콤보가 오르고, 숫자가 커질 때마다 창고 어딘가에서 새 말랑이가 하나씩 나와요(모두 10마리). 말랑이를 모을수록 한 번에 올라가는 수가 조금씩 늘어나요. 가끔 도둑이 지나가니 그때는 손을 떼고 기다려요. 열심히 만지면 10분에서 15분쯤 걸려요. 진행 상황은 이 브라우저에 자동 저장돼요. 마우스, 터치, 키보드(X 키, 스페이스바)를 모두 지원하고 그림과 소리는 모두 코드로 만들었어요.",
+    "emoji": "🫠",
+    "thumbnail": "/images/games/mallang-escape-thumb.png",
+    "screenshots": [
+      "/images/games/mallang-escape-flyer.png",
+      "/images/games/mallang-escape-dark.png",
+      "/images/games/mallang-escape-mobile.png"
+    ],
+    "techStack": [
+      "JavaScript",
+      "Canvas",
+      "Web Audio"
+    ],
+    "category": "클리커",
+    "playUrl": "/play/mallang-escape",
+    "createdAt": "2026-12",
+    "featured": true,
+    "order": 109
+  },
+  {
     "slug": "moamon",
     "title": "모아몬 탐험대 · 걸어서 모으는 몬스터",
     "description": "마을을 걸으며 몬스터 34마리를 찾고, 방울을 던져 잡고, 키워서 도장에 도전하는 3D 수집 모험.",
